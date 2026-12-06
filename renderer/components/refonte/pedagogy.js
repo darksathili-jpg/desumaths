@@ -13,6 +13,8 @@
   const state={route,...metadata,validatorStatus:"self-comparison"};
   function mathSources(node){
     if(!node)return [];
+    const captured=window.DesumathsMathSources?.get(node);
+    if(captured!==null&&captured!==undefined)return captured;
     const result=[];
     node.querySelectorAll('script[type^="math/tex"]').forEach(n=>result.push(n.textContent));
     const math=window.MathJax;
@@ -97,12 +99,24 @@
   if(header){
     header.classList.add("entete","p7-header");
     header.querySelector(".dm-brand")?.classList.add("marque");
+    const brand=header.querySelector(".marque");
+    if(brand){const accent=el("span","marque-accent","@");brand.replaceChildren(document.createTextNode("Desum"),accent,document.createTextNode("ths"));}
+    if(!header.querySelector("nav")){
+      const navigation=el("nav","nav-principale");navigation.setAttribute("aria-label","Navigation");
+      const levels={"Seconde":"Menus/MenuSeconde.html","Première technologique":"Menus/Menu1ST.html","Terminale spécialité":"Menus/MenuTaleSpe.html","Terminale technologique":"Menus/MenuTaleTechno.html"};
+      for(const [text,target] of [[metadata.level,levels[metadata.level]],["Accueil","index.html"]]){
+        if(!target)continue;const a=el("a","",text);a.href=new URL("../../"+target,script.src).href;navigation.append(a);
+      }
+      header.querySelector(".marque")?.after(navigation);
+    }
     header.querySelector(".dm-nav-links")?.classList.add("nav-principale");
   }
   if(oldMain){oldMain.after(main);oldMain.hidden=true;oldMain.classList.add("p7-historical-shell");}
   else {document.body.append(main);}
   // Old wrappers stay in the document for compatibility. Hide only their empty presentation shells.
   document.querySelectorAll("body > .dm-shell,body > .exercice-layout").forEach(n=>{if(n!==main&&!n.contains(main)){n.hidden=true;n.classList.add("p7-historical-shell");}});
+  if(!document.querySelector(".marge-rouge")){const margin=el("div","marge-rouge");margin.setAttribute("aria-hidden","true");document.body.prepend(margin);}
+  if(!document.querySelector(".pied-de-page"))document.body.append(el("footer","pied-de-page","Desum@ths — le cahier de maths interactif"));
   document.body.dataset.p7Ready="true";
   window.DesumathsPedagogy={inspect:()=>({...state}),mathSources};
   if(!answerPanel)return;

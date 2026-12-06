@@ -31,7 +31,10 @@ async function structural(page,row,width){
    const value=DesumathsValidators.expected("finite-set",DesumathsPedagogy.mathSources(document.getElementById("solution")));
    return value?.length===1?DesumathsValidators.sample("scalar",value[0]):null;
   });
-  if(!good)errors.push("P7_NATIVE_EXPECTED_UNAVAILABLE");
+  if(!good){
+   const diagnostic=await page.evaluate(()=>({sources:DesumathsPedagogy.mathSources(document.getElementById("solution")),html:document.getElementById("solution").innerHTML.slice(0,200)}));
+   errors.push("P7_NATIVE_EXPECTED_UNAVAILABLE:"+JSON.stringify(diagnostic));
+  }
   else{
    await page.locator("#reponse-eleve").fill(good);await page.locator("#verifier-reponse").click();
    validation.good=await page.locator("#retour-reponse").evaluate(e=>e.classList.contains("succes"));

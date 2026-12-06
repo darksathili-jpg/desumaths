@@ -204,6 +204,8 @@ function transform(html, route) {
     '<script defer src="' + prefix + 'components/refonte/runtime.js"></script>\n');
   const pedagogy = classify(route,before);
   if(pedagogy.exercise) {
+    const startHead=before.tags.find(t=>t.name==="head"&&!t.closing);
+    add(startHead.end,startHead.end,'\n<script data-p7-module="true" src="'+prefix+'components/refonte/capture-math.js"></script>\n');
     const hasReferenceCss=before.resources.some(r=>/Styleexos-desumaths\.css(?:[?#]|$)/.test(r.value));
     const extra=(hasReferenceCss||legacy?"":'<link rel="stylesheet" href="'+prefix+'2nde/Equations/Equationsdegre1/Styleexos-desumaths.css">\n')+
       '<link rel="stylesheet" href="'+prefix+'components/refonte/p7.css">\n';

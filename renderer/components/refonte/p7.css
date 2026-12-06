@@ -61,3 +61,6 @@ html[data-projection="true"] .p7-app .exercice-feuille{background-image:none!imp
 }
 
 body.p7-app[data-p7-route="2nde/Equations/Equationsdegre1/Equationsdegre1.html"] #enonce{display:flex!important;align-items:center;justify-content:center;text-align:center!important}
+
+body.p7-app{background-image:repeating-linear-gradient(to bottom,transparent 0 27px,var(--grille) 27px 28px),repeating-linear-gradient(to right,transparent 0 27px,var(--grille) 27px 28px)!important}
+html[data-theme="clair"] body.p7-app,html[data-theme="sombre"] body.p7-app{background-image:none!important}
