@@ -9,6 +9,7 @@ for(const row of source.pages){
  const cases=records.filter(r=>r.route===row.route);
  row.browserEvidence=cases.map(record=>({mode:record.seed===7919?"seed-7919":"seed-"+record.seed,
   width:record.width,state:record.state,captures:record.evidence,errors:record.errors,newErrors:record.newErrors,
+  pedagogy:record.p7,beforeCapture:record.beforeEvidence,
   themes:record.themes,baselineErrors:record.baselineErrors,failedRequests:record.failedRequests}));
  if(!cases.length)row.state="NON_TESTE_NAVIGATEUR";
  else if(cases.some(r=>r.newErrors.length))row.state="ECHEC_NAVIGATEUR";
@@ -27,6 +28,21 @@ for(const row of source.pages){
 }
 source.browserSummary={sampleStructures:samples?.structures||0,sampleCases:samples?.cases||0,
  batchCases:batch?.cases||0,states:Object.fromEntries([...new Set(source.pages.map(p=>p.state))].map(state=>[state,source.pages.filter(p=>p.state===state).length]))};
+source.p7Summary={
+ exercisedPages:source.pages.filter(p=>p.pedagogy?.exercise).length,
+ observedValidatorStates:Object.fromEntries([...new Set(records.filter(r=>r.p7?.applicable).map(r=>r.p7.validation?.status||"unobserved"))].map(state=>[state,records.filter(r=>r.p7?.validation?.status===state).length])),
+ pages:source.pages.filter(p=>p.pedagogy?.exercise).map(row=>{
+  const cases=records.filter(r=>r.route===row.route&&r.p7?.applicable);
+  return {route:row.route,family:row.pedagogy.family,validationFamily:row.pedagogy.validation,
+   measuredCases:cases.length,validatorStates:[...new Set(cases.map(r=>r.p7.validation?.status))],
+   structuralState:row.pedagogy.incomplete?"EXCEPTION_PROTOTYPE_HISTORIQUE":
+    !cases.length?"NON_TESTE":cases.some(r=>r.p7.errors?.length||r.p7.themes?.some(t=>t.errors.length))?"ECHEC":"CONTROLES_AUTOMATIQUES_OK",
+   humanAcceptance:"ATTENTE_RECETTE_FINALE"};
+ })
+};
+fs.mkdirSync(path.join(artifacts,"p7"),{recursive:true});
+fs.writeFileSync(path.join(artifacts,"p7/conformance.json"),JSON.stringify(source.p7Summary,null,2));
+console.log("P7_CONFORMANCE_SUMMARY="+JSON.stringify({...source.p7Summary,pages:undefined}));
 source.engineChecks=read(path.join(artifacts,"engines/report.json"));
 source.visualReview="ATTENTE_RECETTE_FINALE";
 source.summary.conforming=0;

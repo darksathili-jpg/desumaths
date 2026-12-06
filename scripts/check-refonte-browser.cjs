@@ -36,6 +36,11 @@ async function snapshot(page) {
       clone.querySelectorAll('script,.MathJax,.MathJax_Display,mjx-container,.MJX_Assistive_MathML').forEach(e => e.remove());
       regions[id] = {text: clone.textContent.replace(/\s+/g, " ").trim(), tex};
     }
+    const canvases=[...document.querySelectorAll("canvas")].map((e,index)=>{
+      let pixels;try{pixels=e.toDataURL();}catch{pixels="TAINTED";}
+      return {id:e.id||index,width:e.width,height:e.height,pixels};
+    });
+    if(canvases.length)regions.__canvases=canvases;
     return regions;
   });
 }

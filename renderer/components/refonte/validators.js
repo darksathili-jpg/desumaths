@@ -135,7 +135,7 @@
       for(let i=0;i<s.length;i++)if(s[i]==="("){
         let j=i+1,d=1;for(;j<s.length&&d;j++){if(s[j]==="(")d++;if(s[j]===")")d--;}
         const part=s.slice(i+1,j-1);
-        if(part.includes("x")&&poly(part).length-1===degree&&!s.slice(j).startsWith("^")&&
+        if(part.includes("x")&&poly(part).length-1===degree&&
           !s.slice(0,i).includes("x")&&!s.slice(j).includes("x"))return false;
         i=j-1;
       }

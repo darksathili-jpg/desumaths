@@ -92,6 +92,11 @@ jobs:
       - name: Assembler l’aperçu réellement navigable
         if: success()
         run: node scripts/p7/preview-build.cjs
+      - name: Tester l’aperçu extrait avec son propre serveur
+        if: success()
+        env:
+          NODE_PATH: /tmp/desumaths-refonte-playwright/node_modules
+        run: node scripts/p7/check-preview.cjs
       - name: Conserver l’aperçu de recette sans le publier
         if: success()
         uses: actions/upload-artifact@v4

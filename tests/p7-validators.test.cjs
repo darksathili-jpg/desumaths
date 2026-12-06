@@ -22,6 +22,7 @@ test("P7 polynomial equivalence is exact, with requested developed or factored f
  assert.equal(v.check("polynomial","x^2-1",e,{form:"expanded"}).status,"correct");
  assert.equal(v.check("polynomial","x^2-1",e,{form:"factorized"}).status,"equivalent-form-required");
  assert.equal(v.check("polynomial","1*(x^2-1)",e,{form:"factorized"}).status,"equivalent-form-required");
+ assert.equal(v.check("polynomial","(x^2-1)^1",e,{form:"factorized"}).status,"equivalent-form-required");
  assert.equal(v.check("polynomial","(x+1)(x-1)",e,{form:"factorized"}).status,"correct");
 });
 test("P7 tuples preserve coordinate order and intervals preserve open endpoints",()=>{
@@ -54,4 +55,17 @@ test("P7 classifies mathematical needs separately from graphic or table layouts"
  assert.equal(classify("Tale Spe/Primitives/Primitives/Primitives.html",info).validation,"self-comparison");
  assert.equal(classify("1ST/Fonctions/Tableaux de variations/a.html",info).family,"tableau");
  assert.equal(classify("Menus/MenuSeconde.html",{...info,family:"menu"}).exercise,false);
+});
+
+test("P7 distributivity and rational solution equivalence hold across reproducible families",()=>{
+ let seed=7919;
+ const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed%19-9;};
+ for(let i=0;i<80;i++){
+  const a=rand()||1,b=rand(),c=rand()||1,d=rand();
+  const expanded=[a*c,b*c+a*d,b*d],source=expanded[0]+"*x^2+("+expanded[1]+")*x+("+expanded[2]+")";
+  const expected=v.expected("polynomial",[source]);
+  assert.equal(v.check("polynomial","("+a+"x+("+b+"))("+c+"x+("+d+"))",expected).status,"correct");
+  const set=v.expected("finite-set",["S={"+a+"/"+c+";"+b+"/"+d+"}"]);
+  if(d!==0)assert.equal(v.check("finite-set","{"+(b*6)+"/"+(d*6)+";"+(a*7)+"/"+(c*7)+"}",set).status,"correct");
+ }
 });

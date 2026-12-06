@@ -20,6 +20,7 @@ body.p7-app::before,body.p7-app::after{display:none!important}
 .p7-app #enonce{font-size:1.12rem!important;line-height:1.85!important;background:#fff!important;color:#16223e!important;border:0!important;border-left:4px solid #cf2b3f!important;border-radius:8px!important;padding:22px 18px!important;min-height:110px!important}
 .p7-app #enonce :is(.enonce-texte,.enonce-expression){display:block;max-width:100%;margin:8px 0}
 .p7-app :is(#solution,#correctiond){max-width:100%!important;min-width:0!important;max-height:none!important;margin:20px 0 0!important;padding:18px!important;overflow-x:auto!important;overflow-y:hidden!important;overflow-wrap:normal!important;word-break:normal!important;background:#faf6ee!important;color:#16223e!important;border:1px solid #d7dce6!important;border-left:3px solid #cf2b3f!important;border-radius:8px!important;line-height:1.9!important;font-size:1rem!important}
+.p7-app #solution{color:#b42338!important}
 .p7-app .p7-answer-form[hidden]{display:none!important}
 .p7-app :is(.action-principale,.action-secondaire,.retour-exercice button){font:600 .95rem var(--police-texte)!important;min-height:44px!important;white-space:normal!important;max-width:100%!important;border-radius:10px!important;padding:12px 17px!important;cursor:pointer}
 .p7-app .action-principale{color:#fff!important;background:#c3263c!important;border:1px solid #c3263c!important}

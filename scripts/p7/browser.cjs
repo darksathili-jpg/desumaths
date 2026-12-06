@@ -26,6 +26,22 @@ async function structural(page,row,width){
   if(width<=900&&result.aids.y<result.statement.y+result.statement.height-2)errors.push("P7_MOBILE_STACK");
  }
  let validation={status:result.state?.validatorStatus};
+ if(result.state?.validatorStatus==="native-exact-equation"){
+  const good=await page.evaluate(()=>{
+   const value=DesumathsValidators.expected("finite-set",DesumathsPedagogy.mathSources(document.getElementById("solution")));
+   return value?.length===1?DesumathsValidators.sample("scalar",value[0]):null;
+  });
+  if(!good)errors.push("P7_NATIVE_EXPECTED_UNAVAILABLE");
+  else{
+   await page.locator("#reponse-eleve").fill(good);await page.locator("#verifier-reponse").click();
+   validation.good=await page.locator("#retour-reponse").evaluate(e=>e.classList.contains("succes"));
+   await page.locator("#reponse-eleve").fill("999999");await page.locator("#verifier-reponse").click();
+   validation.wrong=await page.locator("#retour-reponse").evaluate(e=>e.classList.contains("erreur"));
+   if(!validation.good||!validation.wrong)errors.push("P7_NATIVE_VALIDATOR_BEHAVIOR");
+   await page.locator("#reponse-eleve").fill("");
+   await page.locator("#retour-reponse").evaluate(e=>{e.textContent="";e.className="retour-verification";});
+  }
+ }
  if(result.state?.validatorStatus==="implemented"){
   const samples=await page.evaluate(()=>{
    const v=DesumathsValidators,state=DesumathsPedagogy.inspect(),expected=v.expected(state.validation,DesumathsPedagogy.mathSources(document.getElementById("solution")));
@@ -92,6 +108,12 @@ async function sheets(browser,root,manifest,records){
   fs.writeFileSync(path.join(out,name+".html"),html);
   await page.setContent(html);
   await page.screenshot({path:path.join(out,name+".jpg"),fullPage:true,type:"jpeg",quality:65});
+  await page.addStyleTag({content:"body{zoom:.5}img{height:420px}"});
+  await page.setViewportSize({width:640,height:900});
+  const proof=await page.screenshot({fullPage:true,type:"jpeg",quality:25});
+  console.log("P7_SHEET_META="+JSON.stringify({name,width,routes:group.map(r=>r.route)}));
+  console.log("P7_SHEET_IMAGE_"+name+"="+proof.toString("base64"));
+  await page.setViewportSize({width:1280,height:900});
   index.push({name,width,routes:group.map(r=>r.route)});
  }
  const html='<!doctype html><meta charset="utf-8"><title>Planches comparatives P7</title><style>body{font:18px Arial;max-width:1000px;margin:30px auto}a{display:block;margin:12px}img{max-width:220px;vertical-align:top}</style><h1>Planches comparatives de tous les exercices</h1><p>Chaque planche compare la source aux trois apparences. Cliquer sur une vignette dans une planche HTML ouvre la capture complète.</p>'+index.map(r=>'<a href="'+r.name+'.html"><img alt="" src="'+r.name+'.jpg"> '+r.name+' · '+r.routes.length+' exercices</a>').join("");
