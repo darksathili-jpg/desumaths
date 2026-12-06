@@ -11,7 +11,7 @@ async function structural(page,row,width){
   const ids=[...document.querySelectorAll("[id]")].map(e=>e.id);
   return {state,root:!!root,headings,statement:box(statement),aids:box(aids),
     duplicateIds:ids.filter((id,i)=>ids.indexOf(id)!==i),
-    statementVisible:visible(q("#enonce")),graphics:[...root.querySelectorAll("canvas,svg")].filter(visible).length,
+    statementVisible:visible(q("#enonce")),titleWeight:parseInt(getComputedStyle(root.querySelector("h1")).fontWeight),graphics:[...root.querySelectorAll("canvas,svg")].filter(visible).length,
     visibleValidation:visible(q("#p7-response"))||visible(q("#reponse-eleve")),
     fakeValidation:[...root.querySelectorAll("button")].filter(b=>visible(b)&&/^valider|^vérifier$/i.test(b.textContent.trim())).length>0&&!visible(q("#p7-response"))&&!visible(q("#reponse-eleve"))};
  });
@@ -20,6 +20,7 @@ async function structural(page,row,width){
  if(!result.statementVisible)errors.push("P7_STATEMENT_HIDDEN");
  if(result.duplicateIds.length)errors.push("P7_DUPLICATE_ID");
  if(result.fakeValidation)errors.push("P7_FAKE_VALIDATION");
+ if(result.titleWeight<700)errors.push("P7_TITLE_TYPOGRAPHY");
  if(!row.pedagogy.incomplete&&JSON.stringify(result.headings)!==JSON.stringify(["À toi de jouer","Vérifier ma réponse",...(row.pedagogy.hasMethod?["Comprendre la méthode"]:[])]))errors.push("P7_PANEL_HEADINGS:"+result.headings.join("|"));
  if(result.aids&&result.statement){
   if(width>900&&!["figure","tableau"].includes(row.pedagogy.family)&&result.aids.x<result.statement.x+result.statement.width-2)errors.push("P7_DESKTOP_COLUMNS");
@@ -110,7 +111,7 @@ async function theme(page,row,theme,options={}){
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    const bytes=await page.screenshot({path:path.join(options.out,projectionCapture),fullPage:true,type:"jpeg",quality:45});
    console.log("P7_PROJECTION_META="+JSON.stringify({key,route:row.route,width:options.width,theme,metrics:projection}));
-   console.log("P7_PROJECTION_IMAGE_"+key+"="+bytes.toString("base64"));
+   if(theme==="cahier"||theme==="sombre"&&options.width===1280)console.log("P7_PROJECTION_IMAGE_"+key+"="+bytes.toString("base64"));
   }
   if(projection.active!=="true"||projection.font<21||projection.overflow||projection.figures.some(f=>f.scale<1.79||!f.contained))errors.push("P7_PROJECTION_METRICS:"+theme+":"+JSON.stringify(projection));
   for(const region of await page.locator(".p7-figure-region").all()){

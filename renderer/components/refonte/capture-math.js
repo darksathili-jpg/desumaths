@@ -15,7 +15,7 @@
  const refresh=()=>{for(const id of ids){const node=document.getElementById(id);if(node)read(node);}};
  new MutationObserver(refresh).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
  refresh();
- window.DesumathsMathSources={get:node=>{
+ window.DesumathsMathSources={capture:refresh,get:node=>{
   read(node);
   if(!node.textContent.trim()&&!node.querySelector(".MathJax,.MathJax_Display,mjx-container,script[type^='math/tex']"))return [];
   return values.has(node)?[...values.get(node)]:null;

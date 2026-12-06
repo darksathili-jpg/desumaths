@@ -38,7 +38,8 @@
   const controls=Object.fromEntries(["solutions","correction","recommencer","accueil","MenuSeconde","MenuSecondeEquations"].map(id=>[id,$(id)]));
   const sourceStatement=$("enonces")||enonce.closest(".exercice-feuille,.dm-panel,.panel")||enonce;
   const oldMain=enonce.closest("main");
-  const title=document.querySelector("h1")?.textContent.trim()||document.title.replace(/\s*[—·].*$/,"");
+  const title=metadata.titleOverride||document.querySelector("h1")?.textContent.trim()||document.title.replace(/\s*[—·].*$/,"");
+  if(metadata.titleOverride)document.title=title+" — Desumaths";
   const main=el("main","exercice-layout p7-layout");main.dataset.p7Contract="shared";
   // Keep the original main ID (skip links and historical selectors).
   if(oldMain?.id){main.id=oldMain.id;oldMain.removeAttribute("id");}

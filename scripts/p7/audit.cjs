@@ -25,3 +25,5 @@ const audit={reference:require("../../renderer/components/refonte/catalog.js").R
  validationFamilies:count("validation"),graphicFamilies:count("family"),pages:rows};
 fs.writeFileSync(path.join(out,"structural-audit.json"),JSON.stringify(audit,null,2));
 console.log("P7_SOURCE_AUDIT="+JSON.stringify({...audit,pages:undefined}));
+
+console.log("P7_TITLE_CORRECTIONS="+JSON.stringify(rows.filter(r=>r.titleIssue).map(r=>({route:r.route,source:r.sourceTitle,candidate:r.titleOverride,issue:r.titleIssue}))));

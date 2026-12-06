@@ -26,6 +26,21 @@
         .catch(error => console.warn("Desumaths MathJax:", error.message));
     }
   }
+  let wrappedTypeset;
+  function captureBeforeTypesetting(){
+    const math=window.MathJax;
+    if(typeof math?.typesetPromise==="function"&&math.typesetPromise!==wrappedTypeset){
+      const original=math.typesetPromise;
+      wrappedTypeset=function(...args){
+        window.DesumathsMathSources?.capture();
+        return original.apply(this,args);
+      };
+      math.typesetPromise=wrappedTypeset;
+    }
+  }
+  captureBeforeTypesetting();
+  if(window.MathJax?.startup?.promise)Promise.resolve(window.MathJax.startup.promise).then(captureBeforeTypesetting);
+  window.addEventListener("load",captureBeforeTypesetting,{once:true});
   function sync(button, target) {
     const visible = !target.hidden && getComputedStyle(target).display !== "none" && getComputedStyle(target).visibility !== "hidden";
     button.setAttribute("aria-controls", target.id);

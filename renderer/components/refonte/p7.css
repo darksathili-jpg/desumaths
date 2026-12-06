@@ -70,3 +70,6 @@ html[data-theme="clair"] body.p7-app,html[data-theme="sombre"] body.p7-app{backg
 html[data-projection="true"] body.p7-app .p7-figure-region canvas{width:calc(var(--figure-width)*1.8);max-width:none;height:auto}
 
 html[data-projection="true"] body.p7-app{background-image:none!important}
+
+.p7-app .exercice-intro h1{font-weight:700!important}
+.p7-app .feuille-titre h2,.p7-app .panneau-reponse>h2{font-weight:700!important;line-height:1.25;font-family:var(--police-affichage);font-size:1.3rem}

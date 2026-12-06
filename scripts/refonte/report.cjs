@@ -43,6 +43,7 @@ source.p7Summary={
 fs.mkdirSync(path.join(artifacts,"p7"),{recursive:true});
 fs.writeFileSync(path.join(artifacts,"p7/conformance.json"),JSON.stringify(source.p7Summary,null,2));
 console.log("P7_CONFORMANCE_SUMMARY="+JSON.stringify({...source.p7Summary,pages:undefined}));
+console.log("P7_VALIDATION_PAGES="+JSON.stringify(source.p7Summary.pages));
 source.engineChecks=read(path.join(artifacts,"engines/report.json"));
 source.visualReview="ATTENTE_RECETTE_FINALE";
 source.summary.conforming=0;

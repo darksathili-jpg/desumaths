@@ -84,7 +84,9 @@ function analyze(html, route) {
   else if (classes.has("dm-layout") && !ids.includes("enonces")) family = "native-dm";
   else if (ids.includes("enonces") && ["enonce", "solutions", "solution", "correction", "correctiond", "recommencer"].every(id => ids.includes(id)))
     family = classes.has("dm-vintage") ? "legacy-styled" : "legacy";
-  return {route, family, ids, resources, scripts, tags,
+  const titleStart=tags.find(t=>t.name==="title"&&!t.closing),titleEnd=tags.find(t=>t.name==="title"&&t.closing);
+  const sourceTitle=titleStart&&titleEnd?html.slice(titleStart.end,titleEnd.start):"";
+  return {route, family, sourceTitle, ids, resources, scripts, tags,
     graphics: opening.filter(t => ["canvas", "svg", "iframe"].includes(t.name)).map(t => t.name)};
 }
 function escapeHtml(text) {

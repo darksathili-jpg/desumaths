@@ -25,8 +25,20 @@
       figure:"Appuie ton raisonnement sur les données de l’énoncé et de la figure.",
       raisonnement:"Rédige ta démarche sur ton cahier avant de consulter le corrigé."
     }[family];
+    const sourceTitle=info.sourceTitle||"",normalizedTitle=normalize(sourceTitle);
+    const copiedTitle=(normalizedTitle.includes("diagramme de venn")&&!r.includes("venn"))||
+      (normalizedTitle.includes("arbres ponderes")&&!r.includes("arbre"))||
+      (/fonctions? de degre 2/.test(normalizedTitle)&&r.includes("degre 3"));
+    let titleOverride=null;
+    if(copiedTitle){
+      const prettify=s=>s.replace(/degre/gi,"degré").replace(/aleatoires/gi,"aléatoires").replace(/probabilites/gi,"probabilités")
+        .replace(/equations/gi,"équations").replace(/geometriques/gi,"géométriques").replace(/arithmetiques/gi,"arithmétiques")
+        .replace(/derivees/gi,"dérivées").replace(/schema/gi,"schéma").replace(/recurrentes/gi,"récurrentes").replace(/([a-zéè])([A-Z])/g,"$1 $2");
+      titleOverride=/ExoDegre2Questions\.html$/i.test(route)?"Fonctions de degré 2 — questions":
+        prettify(route.split("/").slice(1,-1).join(" · ")||route.split("/").at(-1).replace(/\.html$/i,""));
+    }
     const responseForm=/factorisation/.test(r)?"factorized":/developpements/.test(r)?"expanded":null;
-    return {exercise,level,family,validation,responseForm,advice,hasMethod:info.ids.includes("correction")&&info.ids.includes("correctiond"),reference:route===REFERENCE,incomplete:info.family==="legacy-table"};
+    return {exercise,level,family,validation,responseForm,advice,sourceTitle,titleOverride,titleIssue:copiedTitle?"TITRE_HISTORIQUE_COPIE":null,hasMethod:info.ids.includes("correction")&&info.ids.includes("correctiond"),reference:route===REFERENCE,incomplete:info.family==="legacy-table"};
   }
   return {REFERENCE,classify};
 });

@@ -69,3 +69,10 @@ test("P7 distributivity and rational solution equivalence hold across reproducib
   if(d!==0)assert.equal(v.check("finite-set","{"+(b*6)+"/"+(d*6)+";"+(a*7)+"/"+(c*7)+"}",set).status,"correct");
  }
 });
+
+test("P7 fixes copied graphic titles from route families without changing the historical content",()=>{
+ const info={ids:["enonce"],family:"legacy",graphics:[],sourceTitle:"Diagramme de Venn"};
+ const row=classify("1ST/Fonctions/Fonctions degre 2/Equations/xcarreegala/ExoDegre2Questions.html",info);
+ assert.equal(row.titleOverride,"Fonctions de degré 2 — questions");assert.equal(row.sourceTitle,"Diagramme de Venn");
+ assert.equal(classify("1ST/Probabilites/Diagramme de Venn/ProbasVenn.html",info).titleOverride,null);
+});
