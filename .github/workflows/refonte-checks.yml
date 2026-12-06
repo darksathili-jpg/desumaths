@@ -31,10 +31,42 @@ jobs:
           node scripts/refonte.cjs --write --out dist/refonte-ci
           node scripts/refonte.cjs --restore dist/refonte-ci --out dist/refonte-restored-ci
           git diff --exit-code -- renderer
-      - name: Export Web existant
+      - name: Export Web refondu
         run: |
           npm run build:web
           npm run check:web
+      - name: Réutiliser les moteurs TeX et TikZ existants
+        id: cached-tex
+        uses: actions/cache@v4
+        with:
+          path: |
+            dist/web/Serveur Latex/swiftlatexpdftex.js
+            dist/web/Serveur Latex/swiftlatexpdftex.wasm
+            dist/web/Serveur Latex/swiftlatex.LICENSE.txt
+            dist/web/Serveur Latex/latex-preview.MIT.LICENSE.txt
+            dist/web/texlive
+            dist/web/vendor/tikzjax
+          key: desumaths-web-engines-v2-f80f84659c9476e41ef7212f6d753e10f6bd4af5-20412fc9324a80416063fa9c9d2924df60179baa
+      - name: Installer les distributions épinglées si le cache est absent
+        if: steps.cached-tex.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/refonte-latex-upstream
+          git -C /tmp/refonte-latex-upstream init -q
+          git -C /tmp/refonte-latex-upstream remote add origin https://github.com/sean-reid/latex-preview.git
+          git -C /tmp/refonte-latex-upstream fetch --depth=1 origin f80f84659c9476e41ef7212f6d753e10f6bd4af5
+          git -C /tmp/refonte-latex-upstream checkout -q --detach FETCH_HEAD
+          node scripts/install-web-latex-runtime.cjs /tmp/refonte-latex-upstream
+          mkdir -p /tmp/refonte-tikz-upstream
+          git -C /tmp/refonte-tikz-upstream init -q
+          git -C /tmp/refonte-tikz-upstream remote add origin https://github.com/darksathili-jpg/latex_tikz.git
+          git -C /tmp/refonte-tikz-upstream fetch --depth=1 origin 20412fc9324a80416063fa9c9d2924df60179baa
+          git -C /tmp/refonte-tikz-upstream checkout -q --detach FETCH_HEAD
+          node scripts/stage-tikzjax-web.cjs /tmp/refonte-tikz-upstream
+      - name: Préparer la source témoin et auditer les liens assemblés
+        run: |
+          node scripts/prepare-refonte-browser.cjs
+          npm run audit:web
+          node scripts/check-refonte-export.cjs
       - name: Installer le contrôle navigateur déjà utilisé par le dépôt
         run: npm install --prefix /tmp/desumaths-refonte-playwright --no-save --no-audit --no-fund playwright@1.56.1
       - name: Échantillons de chaque structure dans Chromium
@@ -53,5 +85,6 @@ jobs:
           name: refonte-${{ github.sha }}
           path: |
             artifacts/refonte
-            dist/refonte-ci/refonte-manifest.json
+            dist/refonte-ci
+            dist/web
           retention-days: 30

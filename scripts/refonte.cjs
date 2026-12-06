@@ -114,7 +114,8 @@ function main(args) {
         if (fs.lstatSync(current).isSymbolicLink()) throw new Error("RESTORE_SYMLINK");
       const bytes = fs.readFileSync(target);
       if (hash(bytes) !== (row.outputSha256 || row.sha256)) throw new Error("RESTORE_HASH_CONFLICT:" + row.route);
-      const restored = row.edits?.length ? Buffer.from(restore(bytes.toString("utf8"), row.edits)) : bytes;
+      const beforeMetadata = row.buildEdits?.length ? Buffer.from(restore(bytes.toString("utf8"), row.buildEdits)) : bytes;
+      const restored = row.edits?.length ? Buffer.from(restore(beforeMetadata.toString("utf8"), row.edits)) : beforeMetadata;
       if (hash(restored) !== (row.sourceSha256 || row.sha256)) throw new Error("RESTORE_SOURCE_MISMATCH:" + row.route);
       outputs.set(row.route, restored);
     }

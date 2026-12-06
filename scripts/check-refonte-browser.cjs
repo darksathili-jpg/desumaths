@@ -3,7 +3,7 @@ const fs = require("node:fs"), path = require("node:path"), http = require("node
 const crypto = require("node:crypto");
 const {chromium} = require("playwright");
 const {analyze} = require("./refonte/engine.cjs");
-const ROOT = path.resolve(__dirname, ".."), output = path.join(ROOT, "dist/refonte-ci");
+const ROOT = path.resolve(__dirname, ".."), output = path.join(ROOT, "dist/web");
 const manifest = JSON.parse(fs.readFileSync(path.join(output, "refonte-manifest.json"), "utf8"));
 const all = process.argv.includes("--all");
 const out = path.join(ROOT, "artifacts/refonte", all ? "batch" : "samples");
@@ -68,10 +68,17 @@ async function inspect(browser, base, row, width, seed) {
   }, seed);
   const page = await context.newPage();
   const record = {route: row.route, family: row.family, width, seed, errors:[], baselineErrors:[], baselineFailedRequests:[], newErrors:[], failedRequests:[], evidence:[], themes:[], state:"NON_TESTE"};
-  let currentErrors = record.baselineErrors;
+  let currentErrors = record.baselineErrors, phase = "baseline";
+  const requestPhase = new WeakMap();
+  page.on("request", request => requestPhase.set(request, phase));
   page.on("pageerror", e => currentErrors.push(e.message));
   page.on("console", message => { if (message.type() === "error") currentErrors.push(message.text()); });
-  page.on("requestfailed", request => (request.url().includes("/renderer/") ? record.baselineFailedRequests : record.failedRequests).push({url:request.url(), error:request.failure()?.errorText}));
+  page.on("requestfailed", request => {
+    const error = request.failure()?.errorText;
+    if (error === "net::ERR_ABORTED") return;
+    (requestPhase.get(request) === "baseline" ? record.baselineFailedRequests : record.failedRequests)
+      .push({url:request.url(),error});
+  });
   const route = row.route.split("/").map(encodeURIComponent).join("/");
   async function visit(prefix) {
     await page.goto(base + prefix + route, {waitUntil:"domcontentloaded",timeout:30000});
@@ -85,12 +92,19 @@ async function inspect(browser, base, row, width, seed) {
   }
   try {
     const baseline = await visit("/renderer/");
-    currentErrors = record.errors;
-    const migrated = await visit("/dist/refonte-ci/");
+    currentErrors = record.errors; phase = "migrated";
+    const migrated = await visit("/dist/web/");
     if (JSON.stringify(baseline) !== JSON.stringify(migrated))
       record.newErrors.push("SEEDED_CONTENT_DIFFERENCE");
     record.contentEqual = JSON.stringify(baseline) === JSON.stringify(migrated);
     record.newErrors.push(...record.errors.filter(e => !record.baselineErrors.includes(e)));
+    const localLinks = await page.locator("a[href],link[href],script[src],img[src]").evaluateAll(nodes =>
+      nodes.map(node => node.href || node.src).filter(url => url && new URL(url, location.href).origin === location.origin));
+    record.missingLinks = [...new Set(localLinks)].filter(url => {
+      const file = path.resolve(ROOT, "." + decodeURIComponent(new URL(url).pathname));
+      return !fs.existsSync(file);
+    });
+    if (record.missingLinks.length) record.newErrors.push("MISSING_LOCAL_LINK:" + record.missingLinks.join(","));
     const mathRequired = /\\\\[a-zA-Z]|\$/.test(JSON.stringify(migrated)); // diagnostic only
     record.mathRendered = await page.locator("mjx-container,.MathJax").count();
     record.mathRequired = mathRequired;
@@ -139,14 +153,14 @@ async function inspect(browser, base, row, width, seed) {
     }));
     const context = await browser.newContext({viewport:{width:1280,height:900},reducedMotion:"reduce"});
     const page = await context.newPage();
-    await page.goto(base+"/dist/refonte-ci/index.html",{waitUntil:"domcontentloaded"});
+    await page.goto(base+"/dist/web/index.html",{waitUntil:"domcontentloaded"});
     await settle(page);
     await page.locator(".refonte-theme select").selectOption("sombre");
     await page.reload({waitUntil:"domcontentloaded"});
     if (await page.locator(".refonte-theme select").inputValue() !== "sombre") throw new Error("THEME_PERSISTENCE_FAILURE");
     for (const [width,name] of [[1280,"desktop"],[390,"mobile"]]) {
       await page.setViewportSize({width,height:700});
-      await page.goto(base+"/dist/refonte-ci/1ST/Derivees/Derivees.html",{waitUntil:"domcontentloaded"});
+      await page.goto(base+"/dist/web/1ST/Derivees/Derivees.html",{waitUntil:"domcontentloaded"});
       await settle(page); await page.locator("#correction").click(); await settle(page);
       const bytes = await page.screenshot({path:path.join(out,"review-"+name+".jpg"),type:"jpeg",quality:35});
       // Small real captures can be inspected through the job log without publishing a preview.

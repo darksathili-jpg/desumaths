@@ -34,3 +34,16 @@ html[data-theme="sombre"] .dm-sub{color:#bfc9dc}
 
 .dm-refonte .refonte-table .refonte-enonce{grid-column:1/-1}
 html[data-theme="sombre"] :is(.g4-card,.g41-activity,.panneau){--papier:#faf6ee;--craie:#fffdf8;--encre:#16223e;--encre-douce:#4b5776;--rouge:#cf2b3f;color:#16223e}
+
+html[data-theme="clair"] body,html[data-theme="sombre"] body{background-color:var(--papier);background-image:none;color:var(--encre)}
+html[data-theme="sombre"] .dm-brand{color:#edf1fa}
+.dm-refonte .dm-heading{grid-column:1/-1;padding:0;border:0;border-radius:0;background:none;color:var(--encre);box-shadow:none}
+.dm-refonte .dm-heading p{color:var(--encre-douce)}
+#BouleMath{display:none!important}
+.exercise-layout,.exercise-layout>.panel,.atelier,.atelier-grille,.panneau,.g4-main,.g4-card{min-width:0;max-width:100%}
+.exercise-layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exercise-layout .panel--correction{grid-column:1/-1}
+.exercise-layout :is(#enonce,#solution,#correctiond){min-width:0;max-width:100%;overflow-x:auto}
+.exercise-layout button{max-width:100%;white-space:normal}
+body>pre,#pdfscript,#pdfbox{min-width:0;max-width:100%;overflow-x:auto}
+@media(max-width:900px){.exercise-layout{grid-template-columns:minmax(0,1fr)}}

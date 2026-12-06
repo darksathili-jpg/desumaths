@@ -10,7 +10,10 @@
     "build:web": "node scripts/build-web.cjs",
     "check:web": "node --test tests/web-build.test.cjs",
     "preview:web": "python -m http.server 8765 --directory dist/web",
-    "audit:web": "python scripts/audit-web-links.py"
+    "audit:web": "python scripts/audit-web-links.py",
+    "refonte:dry-run": "node scripts/refonte.cjs --dry-run",
+    "refonte:build": "node scripts/refonte.cjs --write --out dist/refonte",
+    "refonte:check": "node --test tests/refonte-engine.test.cjs tests/web-build.test.cjs"
   },
   "devDependencies": {
     "electron": "^39.0.0"

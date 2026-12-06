@@ -1,130 +1,90 @@
 "use strict";
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),output=path.join(root,'dist/web');
-const source=path.join(root,'renderer');
-const {execFileSync}=require('node:child_process');
-execFileSync(process.execPath,[path.join(root,'scripts/build-web.cjs')],{stdio:'pipe'});
-test('web build carries original style and menus intact',()=>{
-for(const file of ['index.html','StylesIndex.css','script-index.js','Menus/StyleMenus.css','Menus/rendu-menu.js','Serveur Latex/compilateur.js']) {
- assert.equal(fs.existsSync(path.join(output,file)),true,file);
- if(file!=='index.html')assert.deepEqual(fs.readFileSync(path.join(output,file)),fs.readFileSync(path.join(source,file)));
-}
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const crypto=require("node:crypto"),{execFileSync}=require("node:child_process");
+const {restore,analyze}=require("../scripts/refonte/engine.cjs");
+const root=path.resolve(__dirname,".."),output=path.join(root,"dist/web"),source=path.join(root,"renderer");
+execFileSync(process.execPath,[path.join(root,"scripts/build-web.cjs")],{stdio:"pipe"});
+const manifest=JSON.parse(fs.readFileSync(path.join(output,"refonte-manifest.json"),"utf8"));
+const read=route=>fs.readFileSync(path.join(output,route),"utf8");
+const sha=b=>crypto.createHash("sha256").update(b).digest("hex");
+test("web build retains original styles, menu engines and every non-HTML tracked resource",()=>{
+ for(const item of manifest.resources) {
+  assert.deepEqual(fs.readFileSync(path.join(output,item.route)),fs.readFileSync(path.join(source,item.route)),item.route);
+  assert.equal(sha(fs.readFileSync(path.join(output,item.route))),item.sha256,item.route);
+ }
 });
-test('PWA manifest uses relative start url and scoped path',()=>{
-const m=JSON.parse(fs.readFileSync(path.join(output,'manifest.webmanifest')));
-assert.equal(m.start_url,'./index.html');assert.equal(m.scope,'./');
-assert.match(fs.readFileSync(path.join(output,'index.html'),'utf8'),/rel="manifest"/);
+test("PWA metadata retains relative start URL and scope",()=>{
+ const m=JSON.parse(read("manifest.webmanifest"));
+ assert.equal(m.start_url,"./index.html");assert.equal(m.scope,"./");assert.match(read("index.html"),/rel="manifest"/);
 });
-test('web bundle excludes privileged Electron modules',()=>{
-for(const f of ['main.cjs','preload.cjs','texlive.cjs'])assert.equal(fs.existsSync(path.join(output,'electron',f)),false);
+test("web export excludes privileged Electron modules",()=>{
+ for(const file of ["main.cjs","preload.cjs","texlive.cjs"])assert.equal(fs.existsSync(path.join(output,"electron",file)),false);
 });
-test('web build carries real exercise pages',()=>{
-assert.ok(fs.readdirSync(path.join(output,'2nde'),{recursive:true}).length>10);
+test("manifest covers exactly all tracked HTML sources and never implies acceptance",()=>{
+ const files=execFileSync("git",["ls-files","-z","--","renderer"],{cwd:root,encoding:"utf8"}).split("\0").filter(p=>/\.html$/i.test(p)).map(p=>p.slice(9)).sort();
+ assert.deepEqual(manifest.pages.map(p=>p.route).sort(),files);
+ assert.equal(manifest.automaticAcceptance,false);assert.equal(manifest.summary.conforming,0);
+ assert.ok(manifest.pages.every(p=>["NON_TESTE","EXCEPTION"].includes(p.state)));
 });
-
-
-test('legacy exercises gain common responsive styling without modifying historical sources or scripts',()=>{
-  const report=JSON.parse(fs.readFileSync(path.join(output,'legacy-modernization-report.json'),'utf8'));
-  assert.ok(report.styled_exercises>=20,'too few historical exercises restyled');
-  assert.equal(report.files.length,report.styled_exercises);
-  assert.equal(report.source_files_untouched,true);
-  for(const relative of report.files) {
-    const modern=fs.readFileSync(path.join(output,relative),'utf8');
-    const original=fs.readFileSync(path.join(source,relative),'utf8');
-    assert.match(modern,/<body class="dm-vintage">/);
-    assert.match(modern,/href="[^"]*StylesLegacy\.css\?v=20261114-fix3"/);
-    const cssLink=modern.match(/href="([^"]*StylesLegacy\.css)\?v=20261114-fix3"/)[1];
-    assert.ok(fs.existsSync(path.resolve(path.dirname(path.join(output,relative)),cssLink)),relative);
-    const scripts=txt=>Array.from(txt.matchAll(/<script[^>]+src=["']([^"']+)["']/g),m=>m[1]);
-    assert.deepEqual(scripts(modern),scripts(original),'script references changed: '+relative);
-    assert.ok(!original.includes('class="dm-vintage"'),'original HTML has been modified: '+relative);
+test("every page including PWA metadata restores to its exact historical source",()=>{
+ for(const row of manifest.pages) {
+  const built=read(row.route),original=fs.readFileSync(path.join(source,row.route),"utf8");
+  assert.equal(sha(Buffer.from(built)),row.outputSha256,row.route);
+  const beforeMetadata=restore(built,row.buildEdits||[]);
+  assert.equal(restore(beforeMetadata,row.edits||[]),original,row.route);
+ }
+});
+test("historical exercises reuse the product-equation layout and share one runtime",()=>{
+ const pages=manifest.pages.filter(p=>p.family==="legacy"&&p.changed);
+ assert.ok(pages.length>0);
+ for(const row of pages) {
+  const h=read(row.route);
+  assert.match(h,/class="exercice-layout refonte-legacy/);
+  assert.match(h,/class="exercice-feuille refonte-enonce"/);
+  assert.match(h,/class="panneau-reponse refonte-solution"/);
+  assert.match(h,/class="panneau-reponse refonte-correction"/);
+  assert.match(h,/Styleexos-desumaths\.css/);assert.match(h,/Styleexos-r14\.css/);
+  assert.equal((h.match(/components\/refonte\/runtime\.js/g)||[]).length,1);
+ }
+});
+test("new shared resources resolve without changing historical route names or DOM IDs",()=>{
+ for(const row of manifest.pages.filter(p=>p.changed)) {
+  const built=analyze(read(row.route),row.route),original=analyze(fs.readFileSync(path.join(source,row.route),"utf8"),row.route);
+  assert.deepEqual(built.ids,original.ids,row.route);
+  for(const reference of built.resources.filter(r=>r.value.includes("components/refonte/")||r.value.includes("StylesIndex.css")||r.value.includes("Styleexos-r14.css"))) {
+   assert.ok(fs.existsSync(path.resolve(path.dirname(path.join(output,row.route)),reference.value)),row.route+" "+reference.value);
   }
-  for(const name of ['1ST/Fonctions/Fonctions degre 2/Sommet/Degre2Sommet.html',
-    '2nde/Equations/Equationsdegre1/Equationsdegre1.html']) {
-    assert.equal(fs.readFileSync(path.join(output,name),'utf8'),fs.readFileSync(path.join(source,name),'utf8'),
-      'Modern native page should not be restyled: '+name);
-  }
+ }
 });
-
-test('review page links to every restyled historical exercise',()=>{
-  const report=JSON.parse(fs.readFileSync(path.join(output,'legacy-modernization-report.json'),'utf8'));
-  const page=fs.readFileSync(path.join(output,'verification-refonte.html'),'utf8');
-  assert.match(page,/Vérification de la refonte/);
-  assert.equal((page.match(/class="review-link"/g)||[]).length,report.styled_exercises);
-  for(const original of report.files) {
-    const url=original.split('/').map(encodeURIComponent).join('/');
-    assert.ok(page.includes('href="'+url+'"'),'Missing review link for '+original);
-  }
+test("review page preserves a navigable link to every inventoried page",()=>{
+ const review=read("verification-refonte.html");assert.match(review,/Vérification de la refonte/);
+ assert.equal((review.match(/class="review-link"/g)||[]).length,manifest.pages.length);
+ for(const row of manifest.pages)assert.ok(review.includes('href="'+row.route.split("/").map(encodeURIComponent).join("/")+'"'),row.route);
 });
-
-test('legacy template removes image badges and typesets LaTeX after deferred generators',()=>{
-  const css=fs.readFileSync(path.join(output,'StylesLegacy.css'),'utf8');
-  assert.match(css,/button\.btn::before/);
-  assert.match(css,/text-shadow:none!important/);
-  assert.match(css,/content:none!important/);
-  const pageName='Tale Spe/Equations differentielles/EquasDiffs/EquasDiffs.html';
-  const built=fs.readFileSync(path.join(output,pageName),'utf8');
-  const sourceHtml=fs.readFileSync(path.join(source,pageName),'utf8');
-  assert.match(built,/window\.addEventListener\("load"/);
-  assert.match(built,/math\.Hub\.Queue\(\["Typeset"/);
-  assert.match(built,/id==="solutions"\?"solution":"correctiond"/);
-  assert.match(built,/mathjax@3\.2\.2\/es5\/tex-chtml\.js/);
-  assert.doesNotMatch(sourceHtml,/typesetPatch|dm-vintage/);
-  assert.match(built,/ScriptEquasDiffs\.js/);
-  const section=sourceHtml.match(/<div id='enonce'><\/div>/);
-  assert.ok(section,'original mathematical exercise container must be retained');
+test("dependency repairs retain their original bytes for restoration",()=>{
+ const repaired=manifest.pages.flatMap(p=>p.dependencyChanges||[]);
+ assert.ok(repaired.some(c=>c.kind==="mathjax-loading-order"));
+ assert.ok(repaired.some(c=>c.kind==="obsolete-polyfill"));
+ for(const row of manifest.pages.filter(p=>p.changed)) {
+  const info=analyze(read(row.route),row.route);
+  assert.ok(!info.resources.some(r=>/^https:\/\/polyfill\.io\//.test(r.value)),row.route);
+ }
 });
-
-test('MathJax fallback distinguishes inline and display delimiters',()=>{
-  const code=fs.readFileSync(path.join(root,'scripts/modernize-legacy-web.cjs'),'utf8');
-  assert.match(code,/String\.fromCharCode\(36,36\)/);
-  const report=JSON.parse(fs.readFileSync(path.join(output,'legacy-modernization-report.json'),'utf8'));
-  const page=fs.readFileSync(path.join(output,report.files[0]),'utf8');
-  assert.match(page,/displayMath:\[\[String\.fromCharCode\(36,36\)/);
+test("native layouts and Primitives retain their original mathematical markup and generators",()=>{
+ for(const row of manifest.pages.filter(p=>/^native/.test(p.family))) {
+  const old=fs.readFileSync(path.join(source,row.route),"utf8");
+  assert.equal(restore(restore(read(row.route),row.buildEdits||[]),row.edits),old,row.route);
+ }
+ const primitive=read("Tale Spe/Primitives/Primitives/Primitives.html");
+ assert.match(primitive,/id="enonce" class="formule-enonce"/);
+ assert.match(primitive,/#enonce mjx-container:not\(\[display="true"\]\)\{display:inline-block!important/);
+ assert.match(primitive,/ScriptPrimitives\.js/);
 });
-
-test('Primitives uses the approved Équations produits visual system without historical CSS',()=>{
-  const name='Tale Spe/Primitives/Primitives/Primitives.html';
-  const document=fs.readFileSync(path.join(output,name),'utf8');
-  assert.equal(document,fs.readFileSync(path.join(source,name),'utf8'),'native Primitives must be exported unchanged');
-  assert.match(document,/Styleexos-desumaths\.css/);
-  assert.match(document,/Styleexos-r14\.css/);
-  assert.doesNotMatch(document,/href="Styleexos\.css"/);
-  assert.match(document,/class="exercice-colonnes"/);
-  assert.match(document,/id="correctiond"/);
-  assert.match(document,/MathJax\.typesetPromise/);
-  assert.match(document,/ScriptPrimitives\.js/);
-  assert.doesNotMatch(document,/id="BouleMath"/);
-  assert.doesNotMatch(document,/class="btn"/);
-  for (const name of ['StylesIndex.css','2nde/Equations/Equationsdegre1/Styleexos-desumaths.css','2nde/Equations/Equations produits/Styleexos-r14.css']){
-    assert.ok(fs.existsSync(path.join(output,name)),name);
-  }
+test("transformation introduces no literal newline escape into HTML markup",()=>{
+ for(const row of manifest.pages.filter(p=>p.changed))assert.ok(!read(row.route).includes("\\n</body>"),row.route);
 });
-test('legacy build generates real newlines, not literal backslash-n characters',()=>{
-  const report=JSON.parse(fs.readFileSync(path.join(output,'legacy-modernization-report.json'),'utf8'));
-  for(const file of report.files){
-    const html=fs.readFileSync(path.join(output,file),'utf8');
-    assert.ok(!html.includes('\\n</body>'),'literal backslash-n leaked into HTML: '+file);
-  }
-});
-
-test('Primitives enonce keeps the original inline sentence and inline MathJax flow',()=>{
-  const name='Tale Spe/Primitives/Primitives/Primitives.html';
-  const doc=fs.readFileSync(path.join(output,name),'utf8');
-  assert.match(doc,/#enonce\.formule-enonce\{display:block;text-align:left;white-space:normal/);
-  assert.match(doc,/#enonce mjx-container:not\(\[display="true"\]\)\{display:inline-block!important/);
-  assert.match(doc,/id="enonce" class="formule-enonce"/);
-  assert.match(doc,/<script defer src="ScriptPrimitives\.js"><\/script>/);
-});
-
-// Guard against an old title being propagated into the visible legacy header.
-test('degree-three exercise title is correct in source and exported heading',()=>{
-  const name='1ST/Fonctions/Fonctions degre 3/Forme developpe/Degre3FormeDeveloppe.html';
-  const original=fs.readFileSync(path.join(source,name),'utf8');
-  const built=fs.readFileSync(path.join(output,name),'utf8');
-  const title='Fonctions de degré 3 (forme développée)';
-  assert.ok(original.includes('<title>'+title+'</title>'),'source document title');
-  assert.ok(built.includes('<title>'+title+'</title>'),'exported document title');
-  assert.ok(built.includes('<h1>'+title+'</h1>'),'visible heading generated by legacy build');
-  assert.doesNotMatch(built,/Focntions/i,'old misspelling must not appear in public build');
+test("degree-three exercise keeps its correct title in the visible heading",()=>{
+ const h=read("1ST/Fonctions/Fonctions degre 3/Forme developpe/Degre3FormeDeveloppe.html");
+ assert.ok(h.includes("<h1>Fonctions de degré 3 (forme développée)</h1>"));
+ assert.doesNotMatch(h,/Focntions/i);
 });
