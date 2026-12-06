@@ -146,6 +146,11 @@ async function inspect(browser, base, row, width, seed) {
       await page.keyboard.press("ArrowRight");
       try { await page.waitForFunction(e=>e.scrollLeft>0,await region.elementHandle(),{timeout:2000}); }
       catch { record.newErrors.push("MATH_KEYBOARD_SCROLL_UNAVAILABLE"); }
+      record.keyboardScrollEvidence=await region.evaluate(e=>({
+        tag:e.tagName,id:e.id,overflowX:getComputedStyle(e).overflowX,
+        scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollLeft:e.scrollLeft,
+        focused:document.activeElement===e
+      }));
       await region.evaluate(e=>{e.scrollLeft=0;e.blur();});
       record.keyboardScrollTested=true;break;
     }
@@ -181,7 +186,7 @@ async function inspect(browser, base, row, width, seed) {
     await page.screenshot({path:path.join(out,hash(row.route)+"-"+width+"-"+seed+"-failure.jpg"),fullPage:true,type:"jpeg",quality:55}).catch(() => {});
   } finally { await context.close(); }
   fs.writeFileSync(path.join(out,hash(row.route)+"-"+width+"-"+seed+".json"), JSON.stringify(record,null,2)+"\n");
-  console.log(JSON.stringify({route:record.route,width,seed,state:record.state,newErrors:record.newErrors,errors:record.errors,baselineErrors:record.baselineErrors,failedRequests:record.failedRequests}));
+  console.log(JSON.stringify({route:record.route,width,seed,state:record.state,newErrors:record.newErrors,errors:record.errors,baselineErrors:record.baselineErrors,failedRequests:record.failedRequests,keyboardScrollEvidence:record.keyboardScrollEvidence}));
   return record;
 }
 (async () => {

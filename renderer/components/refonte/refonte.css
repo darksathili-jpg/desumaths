@@ -50,3 +50,6 @@ body>pre,#pdfscript,#pdfbox{min-width:0;max-width:100%;overflow-x:auto}
 
 .refonte-notice{max-width:1180px;margin:20px auto;padding:16px 20px;border:1px solid var(--grille);border-left:4px solid var(--rouge);border-radius:8px;background:var(--jaune-note);color:var(--encre);line-height:1.6}
 .refonte-notice a{text-decoration:underline;text-underline-offset:3px}
+
+/* Every focusable overflowing formula must provide an actual scroll container. */
+.refonte-scrollable{overflow-x:auto!important;overscroll-behavior-x:contain}
