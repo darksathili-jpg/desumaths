@@ -39,6 +39,9 @@ async function structural(page,row,width){
   toggleEvidence.push({buttonId,hidden,shown,expanded});
   if(!hidden||!shown||expanded!=="true")errors.push("P7_TOGGLE_BEHAVIOR:"+buttonId);
  }
+ if(result.state?.historicalAnswerIncomplete){
+  if(!await page.locator(".p7-source-reservation").isVisible()||await page.locator(".p7-answer-form").isVisible())errors.push("P7_SOURCE_RESERVATION_NOT_EXPLAINED");
+ }
  let validation={status:result.state?.validatorStatus};
  if(result.state?.validatorStatus==="native-exact-equation"){
   const good=await page.evaluate(()=>{
@@ -144,22 +147,22 @@ async function sheets(browser,root,manifest,records){
    const images=[record.beforeEvidence,...record.evidence];
    return '<section><h2>'+escape(row.route)+'</h2><div class="grid">'+images.map((image,i)=>{
     const bytes=fs.readFileSync(path.join(root,"artifacts/refonte/batch",image));
-    return '<figure><figcaption>'+["Source historique","Cahier","Clair","Sombre"][i]+'</figcaption><a href="../batch/'+image+'"><img alt="'+escape(row.route)+'" src="data:image/jpeg;base64,'+bytes.toString("base64")+'"></a></figure>';
+    return '<figure><figcaption>'+["Source historique","Cahier","Clair","Sombre"][i]+'</figcaption><div class="capture" tabindex="0" role="region" aria-label="Capture de '+escape(row.route)+'"><a href="../batch/'+image+'"><img alt="'+escape(row.route)+'" src="data:image/jpeg;base64,'+bytes.toString("base64")+'"></a></div></figure>';
    }).join("")+'</div></section>';
   }).join("");
-  const html='<!doctype html><meta charset="utf-8"><title>'+name+'</title><style>body{margin:0;padding:16px;background:#eee;font:14px Arial;color:#16223e}h1{font-size:24px}h2{font-size:15px;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}figure{margin:0;background:white}figcaption{padding:8px;font-weight:bold}img{width:100%;height:420px;object-fit:cover;object-position:top}section{break-inside:avoid;margin-bottom:20px}</style><h1>P7 · '+width+' px · Source et trois apparences</h1>'+cards;
+  const html='<!doctype html><meta charset="utf-8"><title>'+name+'</title><style>body{margin:0;padding:16px;background:#eee;font:14px Arial;color:#16223e}h1{font-size:24px}h2{font-size:15px;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}figure{margin:0;background:white}figcaption{padding:8px;font-weight:bold}.capture{height:420px;overflow:auto}img{display:block;width:100%;height:auto}section{break-inside:avoid;margin-bottom:20px}</style><h1>P7 · '+width+' px · Source et trois apparences</h1>'+cards;
   fs.writeFileSync(path.join(out,name+".html"),html);
   await page.setContent(html);
   await page.screenshot({path:path.join(out,name+".jpg"),fullPage:true,type:"jpeg",quality:65});
-  await page.addStyleTag({content:"body{zoom:.5}img{height:420px}"});
+  await page.addStyleTag({content:"body{zoom:.5}"});
   await page.setViewportSize({width:640,height:900});
-  const proof=await page.screenshot({fullPage:true,type:"jpeg",quality:25});
+  const proof=await page.locator("body").screenshot({type:"jpeg",quality:25});
   console.log("P7_SHEET_META="+JSON.stringify({name,width,routes:group.map(r=>r.route)}));
   console.log("P7_SHEET_IMAGE_"+name+"="+proof.toString("base64"));
   await page.setViewportSize({width:1280,height:900});
   index.push({name,width,routes:group.map(r=>r.route)});
  }
- const html='<!doctype html><meta charset="utf-8"><title>Planches comparatives P7</title><style>body{font:18px Arial;max-width:1000px;margin:30px auto}a{display:block;margin:12px}img{max-width:220px;vertical-align:top}</style><h1>Planches comparatives de tous les exercices</h1><p>Chaque planche compare la source aux trois apparences. Cliquer sur une vignette dans une planche HTML ouvre la capture complète.</p>'+index.map(r=>'<a href="'+r.name+'.html"><img alt="" src="'+r.name+'.jpg"> '+r.name+' · '+r.routes.length+' exercices</a>').join("");
+ const html='<!doctype html><meta charset="utf-8"><title>Planches comparatives P7</title><style>body{font:18px Arial;max-width:1000px;margin:30px auto}a{display:block;margin:12px}img{max-width:220px;vertical-align:top}</style><h1>Planches comparatives de tous les exercices</h1><p>Chaque planche compare la source aux trois apparences. Les captures HTML se parcourent au clavier ou à la molette ; cliquer sur une image ouvre la capture complète.</p>'+index.map(r=>'<a href="'+r.name+'.html"><img alt="" src="'+r.name+'.jpg"> '+r.name+' · '+r.routes.length+' exercices</a>').join("");
  fs.writeFileSync(path.join(out,"index.html"),html);
  fs.writeFileSync(path.join(out,"coverage.json"),JSON.stringify({exerciseRoutes:rows.length,widths:[390,1280],appearances:["cahier","clair","sombre"],sheets:index},null,2));
  await context.close();

@@ -23,6 +23,11 @@ for(const row of source.pages){
  }
  if(row.route==="1ST/Pourcentages/Tableau et pourcentage/Tableauxpourcentage.html")
   row.anomalies.push({code:"PROTOTYPE_HISTORIQUE_DOM_INCOMPLET",note:"Le script historique attend des contrôles absents et contient des libellés de cellules provisoires. Aucun contenu pédagogique inventé."});
+ if(cases.some(r=>r.p7?.state?.historicalAnswerIncomplete)){
+  row.presentationState=row.state;
+  if(row.state==="CONTROLES_AUTOMATIQUES_OK")row.state="RESERVE_PEDAGOGIQUE_SOURCE";
+  row.anomalies.push({code:"REPONSE_COURTE_HISTORIQUE_INCOMPLETE",note:"La réponse courte est vide ou limitée à un numéro ; l’interface oriente vers la méthode sans inventer de résultat."});
+ }
  // A successful browser run never constitutes human or pedagogical acceptance.
  row.humanAcceptance="ATTENTE_RECETTE_FINALE";
 }
@@ -34,6 +39,7 @@ source.p7Summary={
  pages:source.pages.filter(p=>p.pedagogy?.exercise).map(row=>{
   const cases=records.filter(r=>r.route===row.route&&r.p7?.applicable);
   return {route:row.route,family:row.pedagogy.family,validationFamily:row.pedagogy.validation,
+   sourceReservations:cases.some(r=>r.p7.state?.historicalAnswerIncomplete)?["REPONSE_COURTE_HISTORIQUE_INCOMPLETE"]:[],
    measuredCases:cases.length,validatorStates:[...new Set(cases.map(r=>r.p7.validation?.status))],
    structuralState:row.pedagogy.incomplete?"EXCEPTION_PROTOTYPE_HISTORIQUE":
     !cases.length?"NON_TESTE":cases.some(r=>r.p7.errors?.length||r.p7.themes?.some(t=>t.errors.length))?"ECHEC":"CONTROLES_AUTOMATIQUES_OK",

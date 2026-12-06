@@ -73,3 +73,11 @@ html[data-projection="true"] body.p7-app{background-image:none!important}
 
 .p7-app .exercice-intro h1{font-weight:700!important}
 .p7-app .feuille-titre h2,.p7-app .panneau-reponse>h2{font-weight:700!important;line-height:1.25;font-family:var(--police-affichage);font-size:1.3rem}
+
+/* Remove generic presentation rules inherited from old exercise templates. */
+.p7-app .p7-layout{border:0!important;background:none!important;border-radius:0!important;box-shadow:none!important}
+.p7-app .p7-original-statement{margin:0!important}
+.p7-app .p7-source-statement:has(.consigne){margin-top:0}
+.p7-app .p7-header nav a{font-weight:500!important;font-size:.95rem}
+.p7-app .retour-exercice :is(a,button){width:auto!important;flex:0 1 auto;min-width:0;white-space:normal}
+.p7-app .retour-exercice a{display:inline-flex;align-items:center;text-decoration:none;font:600 .95rem var(--police-texte)}

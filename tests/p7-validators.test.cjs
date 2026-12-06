@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict");
 const v=require("../renderer/components/refonte/validators.js");
-const {classify,REFERENCE}=require("../renderer/components/refonte/catalog.js");
+const {classify,REFERENCE,shortAnswerIncomplete}=require("../renderer/components/refonte/catalog.js");
 test("P7 exact rationals reuse the reference engine without rounding",()=>{
  const e=v.expected("scalar",["r=\\dfrac{7}{9}"]);
  for(const raw of ["7/9","14/18","(21)/(27)"])assert.equal(v.check("scalar",raw,e).status,"correct",raw);
@@ -76,4 +76,13 @@ test("P7 fixes copied graphic titles from route families without changing the hi
  const row=classify("1ST/Fonctions/Fonctions degre 2/Equations/xcarreegala/ExoDegre2Questions.html",info);
  assert.equal(row.titleOverride,"Fonctions de degré 2 — questions");assert.equal(row.sourceTitle,"Diagramme de Venn");
  assert.equal(classify("1ST/Probabilites/Diagramme de Venn/ProbasVenn.html",info).titleOverride,null);
+});
+
+test("P7 incomplete historical short answers direct learners to the method without a fake validator",()=>{
+ assert.equal(shortAnswerIncomplete("1)",false,true),true);
+ assert.equal(shortAnswerIncomplete("",false,true),true);
+ assert.equal(shortAnswerIncomplete("1/2",false,true),false);
+ assert.equal(shortAnswerIncomplete("Elle est croissante.",false,true),false);
+ assert.equal(shortAnswerIncomplete("1)",true,true),false);
+ assert.equal(shortAnswerIncomplete("",false,false),false);
 });

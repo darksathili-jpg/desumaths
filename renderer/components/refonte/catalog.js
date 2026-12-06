@@ -40,5 +40,9 @@
     const responseForm=/factorisation/.test(r)?"factorized":/developpements/.test(r)?"expanded":null;
     return {exercise,level,family,validation,responseForm,advice,sourceTitle,titleOverride,titleIssue:copiedTitle?"TITRE_HISTORIQUE_COPIE":null,hasMethod:info.ids.includes("correction")&&info.ids.includes("correctiond"),reference:route===REFERENCE,incomplete:info.family==="legacy-table"};
   }
-  return {REFERENCE,classify};
+  function shortAnswerIncomplete(text,hasMath,hasMethod){
+    const value=String(text||"").replace(/\s+/g,"");
+    return Boolean(hasMethod&&!hasMath&&(!value||/^\d+\)$/.test(value)));
+  }
+  return {REFERENCE,classify,shortAnswerIncomplete};
 });

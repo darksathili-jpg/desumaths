@@ -48,7 +48,7 @@ Le workflow refonte-checks conserve les tests historiques, la restauration exact
 - navigation effective dans le catalogue d’aperçu ;
 - planches comparatives de chaque exercice : source + trois apparences, à 390 et 1280 px.
 
-artifacts/refonte/planches/index.html donne accès aux planches et captures complètes. coverage.json énumère chaque route et planche. Les mesures détaillées sont conservées dans les rapports samples/report.json et batch/report.json ; structural-audit.json contient l’état source. Aucun statut automatique ne vaut recette finale.
+artifacts/refonte/planches/index.html donne accès aux planches et captures complètes. coverage.json énumère chaque route et planche. Les captures des planches HTML se parcourent verticalement au clavier ou à la molette et donnent accès aux images intégrales. Les mesures détaillées sont conservées dans les rapports samples/report.json et batch/report.json ; structural-audit.json contient l’état source. Aucun statut automatique ne vaut recette finale.
 
 ## Aperçu avant publication
 
@@ -63,6 +63,8 @@ L’artefact apercu-p7 contient le vrai export complet avec ressources et moteur
 Il s’agit des routes et moteurs réellement testés, pas de maquettes. MathJax et certaines polices historiques nécessitent Internet. Aucun hébergement public ou déploiement n’est créé.
 
 ## Réserves conservées
+
+Les réponses courtes vides ou réduites à un numéro (notamment ChercherN.html) portent un avertissement explicite et orientent vers la méthode historique complète ; aucun résultat n’est fabriqué. Cette réserve pédagogique est enregistrée par page.
 
 Le prototype Tableauxpourcentage.html est incomplet à la source ; aucun exercice ni correction n’est inventé. L’ancien document complet TikZ/PSTricks de l’atelier historique conserve une compilation non qualifiée. Les tests TeX Live natifs peuvent être ignorés si l’outil est absent ; cela est distinct des moteurs Web réellement exécutés.
 

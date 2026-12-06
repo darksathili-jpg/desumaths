@@ -135,7 +135,7 @@
     button.addEventListener("click",()=>requestAnimationFrame(()=>{
       pending=false;target.hidden=!open;target.style.display=open?"block":"none";
       button.setAttribute("aria-controls",target.id);button.setAttribute("aria-expanded",String(open));
-      button.textContent=(open?"Masquer ":"Afficher ")+noun;
+      button.textContent=(open?"Masquer ":"Afficher ")+(button.dataset.p7Noun||noun);
       if(open){
         const math=window.MathJax;
         if(math?.Hub?.Queue)math.Hub.Queue(["Typeset",math.Hub,target]);
@@ -146,7 +146,10 @@
   document.body.dataset.p7Ready="true";
   window.DesumathsPedagogy={inspect:()=>({...state}),mathSources};
   if(!answerPanel)return;
-  const comparison=el("p","p7-comparison","Compare ton résultat à la solution, puis justifie ta démarche avec le corrigé.");
+  const comparison=answerPanel.querySelector(":scope > p")||el("p","","Compare ton résultat à la solution, puis justifie ta démarche avec le corrigé.");
+  comparison.classList.add("p7-comparison");
+  const incompleteNotice=el("p","refonte-notice p7-source-reservation","La réponse courte historique est incomplète. Appuie-toi sur la correction détaillée pour vérifier ta démarche.");
+  incompleteNotice.setAttribute("role","note");incompleteNotice.hidden=true;
   const form=el("form","p7-answer-form");
   const label=el("label","libelle-reponse","Ma réponse");label.htmlFor="p7-response";
   const row=el("div","saisie-reponse");
@@ -165,14 +168,22 @@
   row.append(input,submit);
   const feedback=el("p","retour-verification");feedback.id="p7-feedback";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
   form.append(label,row,help,feedback);
-  answerPanel.querySelector("h2").after(comparison,form);
+  answerPanel.querySelector("h2").after(incompleteNotice,comparison,form);
   let scheduled=false,signature="";
   function refresh(){
     scheduled=false;
     const value=expected(),supported=value!==null;
     const next=JSON.stringify(value,(_,v)=>typeof v==="bigint"?String(v):v);
     if(next!==signature){signature=next;input.value="";feedback.textContent="";feedback.className="retour-verification";}
-    form.hidden=!supported;comparison.hidden=supported;
+    const incomplete=catalog.shortAnswerIncomplete(answer.textContent,
+      mathSources(answer).length>0||Boolean(answer.querySelector("canvas,svg,iframe")),metadata.hasMethod);
+    state.historicalAnswerIncomplete=incomplete;
+    incompleteNotice.hidden=!incomplete;
+    form.hidden=!supported;comparison.hidden=supported||incomplete;
+    const reveal=controls.solutions,noun=incomplete?"la réponse courte historique":"la solution";
+    reveal.dataset.p7Noun=noun;
+    const visible=!answer.hidden&&getComputedStyle(answer).display!=="none";
+    reveal.textContent=(visible?"Masquer ":"Afficher ")+noun;
     state.validatorStatus=supported?"implemented":"self-comparison";
     answerPanel.dataset.p7Validation=state.validatorStatus;
     answerPanel.dataset.p7Validator=metadata.validation;
