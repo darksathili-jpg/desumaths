@@ -21,6 +21,8 @@ jobs:
           node-version: '24'
       - name: Tests existants et moteur de migration
         run: npm run check
+      - name: Audit structurel P7 de toutes les pages
+        run: node scripts/p7/audit.cjs
       - name: Simulation sans écriture
         run: |
           mkdir -p artifacts/refonte
@@ -69,6 +71,10 @@ jobs:
           node scripts/check-refonte-export.cjs
       - name: Installer le contrôle navigateur déjà utilisé par le dépôt
         run: npm install --prefix /tmp/desumaths-refonte-playwright --no-save --no-audit --no-fund playwright@1.56.1
+      - name: Capturer la référence publiée sans la modifier
+        env:
+          NODE_PATH: /tmp/desumaths-refonte-playwright/node_modules
+        run: node scripts/p7/reference.cjs
       - name: Échantillons de chaque structure dans Chromium
         env:
           NODE_PATH: /tmp/desumaths-refonte-playwright/node_modules
@@ -83,6 +89,16 @@ jobs:
         env:
           NODE_PATH: /tmp/desumaths-refonte-playwright/node_modules
         run: node scripts/check-refonte-engines.cjs
+      - name: Assembler l’aperçu réellement navigable
+        if: success()
+        run: node scripts/p7/preview-build.cjs
+      - name: Conserver l’aperçu de recette sans le publier
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apercu-p7-${{ github.sha }}
+          path: dist/apercu-p7
+          retention-days: 30
       - name: Produire le manifeste final par page
         if: always()
         run: node scripts/refonte/report.cjs

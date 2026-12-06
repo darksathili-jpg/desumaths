@@ -38,6 +38,18 @@
     brand.href = new URL("../../index.html", document.currentScript.src).href;
     brand.textContent = "Desum@ths"; header.append(brand); document.body.prepend(header);
   }
+  if (header && !header.querySelector(".refonte-projection")) {
+    const label=document.createElement("label");label.className="refonte-projection";
+    const checkbox=document.createElement("input");checkbox.type="checkbox";
+    try{checkbox.checked=localStorage.getItem("desumaths.projection")==="true";}catch{}
+    document.documentElement.dataset.projection=String(checkbox.checked);
+    checkbox.addEventListener("change",()=>{
+      document.documentElement.dataset.projection=String(checkbox.checked);
+      try{localStorage.setItem("desumaths.projection",String(checkbox.checked));}catch{}
+      requestAnimationFrame(()=>accessibleMath(document.body));
+    });
+    label.append(checkbox,document.createTextNode("Vidéoprojection"));header.append(label);
+  }
   if (header && !header.querySelector(".refonte-theme")) {
     const label = document.createElement("label");
     label.className = "refonte-theme";

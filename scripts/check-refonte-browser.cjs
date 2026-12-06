@@ -2,6 +2,7 @@
 const fs = require("node:fs"), path = require("node:path"), http = require("node:http");
 const crypto = require("node:crypto");
 const {chromium} = require("playwright");
+const p7=require("./p7/browser.cjs");
 const {analyze} = require("./refonte/engine.cjs");
 const ROOT = path.resolve(__dirname, ".."), output = path.join(ROOT, "dist/web");
 const manifest = JSON.parse(fs.readFileSync(path.join(output, "refonte-manifest.json"), "utf8"));
@@ -115,6 +116,10 @@ async function inspect(browser, base, row, width, seed) {
       }));
       await reveal();
     }
+    if(all&&phase==="baseline"&&row.pedagogy?.exercise){
+      record.beforeEvidence=hash(row.route)+"-"+width+"-"+seed+"-before.jpg";
+      await screenshot(page,{path:path.join(out,record.beforeEvidence),fullPage:true,type:"jpeg",quality:55});
+    }
     return {initial, revealed, restarted, restartVisibility};
   }
   try {
@@ -125,6 +130,8 @@ async function inspect(browser, base, row, width, seed) {
     if (JSON.stringify(baseline) !== JSON.stringify(migrated))
       record.newErrors.push("SEEDED_CONTENT_DIFFERENCE");
     record.contentEqual = JSON.stringify(baseline) === JSON.stringify(migrated);
+    record.p7=await p7.structural(page,row,width);
+    record.newErrors.push(...(record.p7.errors||[]));
     record.newErrors.push(...record.errors.filter(e => !record.baselineErrors.includes(e)));
     const localLinks = await page.locator("a[href],link[href],script[src],img[src]").evaluateAll(nodes =>
       nodes.map(node => node.href || node.src).filter(url => url && new URL(url, location.href).origin === location.origin));
@@ -172,6 +179,8 @@ async function inspect(browser, base, row, width, seed) {
         const name = hash(row.route) + "-" + width + "-" + seed + "-" + theme + ".jpg";
         await screenshot(page,{path:path.join(out,name),fullPage:true,type:"jpeg",quality:55});
         record.evidence.push(name); record.themes.push(metrics);
+        const p7Theme=await p7.theme(page,row,theme);
+        if(p7Theme){(record.p7.themes ||= []).push(p7Theme);record.newErrors.push(...p7Theme.errors);}
       }
       // A new document must restore the explicit preference.
       await page.reload({waitUntil:"domcontentloaded"});
@@ -208,6 +217,21 @@ async function inspect(browser, base, row, width, seed) {
     await page.locator(".refonte-theme select").selectOption("sombre");
     await page.reload({waitUntil:"domcontentloaded"});
     if (await page.locator(".refonte-theme select").inputValue() !== "sombre") throw new Error("THEME_PERSISTENCE_FAILURE");
+    await page.locator(".refonte-projection input").check();
+    await page.reload({waitUntil:"domcontentloaded"});
+    if(!await page.locator(".refonte-projection input").isChecked())throw new Error("P7_PROJECTION_PERSISTENCE_FAILURE");
+    await page.locator(".refonte-projection input").uncheck();
+    await page.goto(base+"/dist/web/apercu-p7.html",{waitUntil:"load"});
+    const count=await page.locator("li:not([hidden])").count();
+    if(count!==manifest.pages.filter(r=>r.pedagogy?.exercise).length)throw new Error("P7_PREVIEW_EXERCISE_COUNT");
+    await page.locator("#p7-search").fill("Equationsdegre1.html");
+    if(await page.locator("li:not([hidden])").count()!==1)throw new Error("P7_PREVIEW_FILTER");
+    await page.locator("li:not([hidden]) a").click();
+    await page.waitForSelector('main[data-p7-contract="reference"]');
+    await page.goBack({waitUntil:"load"});
+    await page.locator("#p7-search").fill("");
+    await page.locator("#p7-only-exercises").uncheck();
+    if(await page.locator("li:not([hidden])").count()!==manifest.pages.length)throw new Error("P7_PREVIEW_FULL_INVENTORY");
     if (!all) {
       await context.addInitScript(() => {
         let state=7919;
@@ -237,6 +261,7 @@ async function inspect(browser, base, row, width, seed) {
       }
     }
     await context.close();
+    if(all)await p7.sheets(browser,ROOT,manifest,records);
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
   const summary = {automaticAcceptance:false,visualReview:"ATTENTE_INSPECTION",browserVersion,nodeVersion:process.version,mode:all?"batch":"samples",structures:groups.size,
     routes:rows.length,cases:records.length,regressions:records.filter(r=>r.newErrors.length).length,

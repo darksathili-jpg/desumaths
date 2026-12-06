@@ -33,7 +33,9 @@ const links = report.pages.map(row => {
 }).join("\n");
 const review = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vérification de la refonte — Desumaths</title><link rel="stylesheet" href="StylesIndex.css"><style>main{max-width:1100px;margin:auto;padding:30px 20px}li{margin:12px 0;overflow-wrap:anywhere}a:focus-visible{outline:3px solid #cf2b3f;outline-offset:3px}</style></head><body><main><a href="index.html">Accueil Desumaths</a><h1>Vérification de la refonte</h1><p>Parcourir les exercices et les activités pour préparer la recette finale.</p><ol>' + links + "</ol></main></body></html>";
 fs.writeFileSync(path.join(dest,"verification-refonte.html"),review);
-report.generatedPages = [{route:"verification-refonte.html",sha256:sha(Buffer.from(review)),state:"NON_TESTE"}];
+const p7dashboard=require("./p7/preview-build.cjs").dashboard(report);
+fs.writeFileSync(path.join(dest,"apercu-p7.html"),p7dashboard);
+report.generatedPages = [{route:"apercu-p7.html",sha256:sha(Buffer.from(p7dashboard)),state:"NON_TESTE"},{route:"verification-refonte.html",sha256:sha(Buffer.from(review)),state:"NON_TESTE"}];
 report.generatedResources = ["manifest.webmanifest",".nojekyll"].map(route => ({route,sha256:sha(fs.readFileSync(path.join(dest,route)))}));
 // Explicit, reviewed aliases repair existing menu URLs without renaming any source PDF.
 const aliases = JSON.parse(fs.readFileSync(path.join(__dirname,"refonte/asset-aliases.json"),"utf8")).aliases;

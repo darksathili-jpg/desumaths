@@ -13,7 +13,9 @@
     "audit:web": "python scripts/audit-web-links.py",
     "refonte:dry-run": "node scripts/refonte.cjs --dry-run",
     "refonte:build": "node scripts/refonte.cjs --write --out dist/refonte",
-    "refonte:check": "node --test tests/refonte-engine.test.cjs tests/web-build.test.cjs"
+    "refonte:check": "node --test tests/refonte-engine.test.cjs tests/web-build.test.cjs",
+    "p7:audit": "node scripts/p7/audit.cjs",
+    "preview:p7": "node scripts/p7/preview.cjs"
   },
   "devDependencies": {
     "electron": "^39.0.0"

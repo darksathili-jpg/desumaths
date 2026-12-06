@@ -21,7 +21,7 @@ test("migration is deterministic, idempotent and exactly reversible including Te
   assert.deepEqual(one, transform(fixture, "2nde/test/page.html"));
   assert.equal(transform(one.html, "2nde/test/page.html").html, one.html);
   assert.equal(restore(one.html, one.edits), fixture);
-  assert.deepEqual(analyze(one.html, "a").scripts.filter(s => !s.includes("components/refonte/runtime.js")), analyze(fixture, "a").scripts);
+  assert.deepEqual(analyze(one.html, "a").scripts.filter(s => !s.includes("components/refonte/runtime.js") && !s.includes('data-p7-module="true"')), analyze(fixture, "a").scripts);
   assert.match(one.html, /href="\.\.\/\.\.\/StylesLegacy.css"/);
   assert.match(one.html, /<h1>Calcul &amp; signes<\/h1>/);
   assert.throws(() => restore(one.html.replace("refonte-enonce", "changed"), one.edits), /RESTORE_CONFLICT/);

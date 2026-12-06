@@ -44,6 +44,7 @@ function inventory() {
       const info = analyze(html, route);
       row.family = info.family;
       const result = transform(html, route);
+      row.pedagogy = result.pedagogy || require("../renderer/components/refonte/catalog.js").classify(route,info);
       row.ids = info.ids;
       row.graphics = info.graphics;
       row.references = info.resources.map(resource => {

@@ -1,0 +1,103 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+async function structural(page,row,width){
+ if(!row.pedagogy?.exercise)return {applicable:false};
+ const result=await page.evaluate(()=>{
+  const api=window.DesumathsPedagogy,state=api?.inspect(),q=s=>document.querySelector(s),visible=e=>e&&e.getClientRects().length&&!e.hidden;
+  const root=q("main[data-p7-contract]");
+  const headings=root?[...root.querySelectorAll("h2")].filter(visible).map(n=>n.textContent.trim()):[];
+  const statement=q(".p7-statement")||q(".exercice-feuille"),aids=q(".exercice-aides");
+  const box=e=>e?{x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height}:null;
+  const ids=[...document.querySelectorAll("[id]")].map(e=>e.id);
+  return {state,root:!!root,headings,statement:box(statement),aids:box(aids),
+    duplicateIds:ids.filter((id,i)=>ids.indexOf(id)!==i),
+    statementVisible:visible(q("#enonce")),graphics:[...root.querySelectorAll("canvas,svg")].filter(visible).length,
+    visibleValidation:visible(q("#p7-response"))||visible(q("#reponse-eleve")),
+    fakeValidation:[...root.querySelectorAll("button")].filter(b=>visible(b)&&/^valider|^vérifier$/i.test(b.textContent.trim())).length>0&&!visible(q("#p7-response"))&&!visible(q("#reponse-eleve"))};
+ });
+ const errors=[];
+ if(!result.root||!result.state)errors.push("P7_SHARED_COMPONENTS_MISSING");
+ if(!result.statementVisible)errors.push("P7_STATEMENT_HIDDEN");
+ if(result.duplicateIds.length)errors.push("P7_DUPLICATE_ID");
+ if(result.fakeValidation)errors.push("P7_FAKE_VALIDATION");
+ if(!row.pedagogy.incomplete&&JSON.stringify(result.headings)!==JSON.stringify(["À toi de jouer","Vérifier ma réponse","Comprendre la méthode"]))errors.push("P7_PANEL_HEADINGS:"+result.headings.join("|"));
+ if(result.aids&&result.statement){
+  if(width>900&&!["figure","tableau"].includes(row.pedagogy.family)&&result.aids.x<result.statement.x+result.statement.width-2)errors.push("P7_DESKTOP_COLUMNS");
+  if(width<=900&&result.aids.y<result.statement.y+result.statement.height-2)errors.push("P7_MOBILE_STACK");
+ }
+ let validation={status:result.state?.validatorStatus};
+ if(result.state?.validatorStatus==="implemented"){
+  const samples=await page.evaluate(()=>{
+   const v=DesumathsValidators,state=DesumathsPedagogy.inspect(),expected=v.expected(state.validation,DesumathsPedagogy.mathSources(document.getElementById("solution")));
+   return {good:v.sample(state.validation,expected),kind:state.validation,form:state.responseForm};
+  });
+  const input=page.locator("#p7-response");
+  await input.fill("<img src=x onerror=alert(1)>");await page.locator(".p7-answer-form button").click();
+  validation.invalid=await page.locator("#p7-feedback").getAttribute("data-result");
+  await input.fill(samples.good);await page.locator(".p7-answer-form button").click();
+  validation.good=await page.locator("#p7-feedback").getAttribute("data-result");
+  const wrong=samples.kind==="finite-set"?"{999999}":samples.kind==="tuple"?"(999999;999999)":samples.kind==="intervals"?"[999998;999999]":"999999";
+  await input.fill(wrong);await page.locator(".p7-answer-form button").click();
+  validation.wrong=await page.locator("#p7-feedback").getAttribute("data-result");
+  if(validation.invalid!=="invalid"||!["correct","equivalent-form-required"].includes(validation.good)||validation.wrong!=="incorrect")errors.push("P7_VALIDATOR_BEHAVIOR:"+JSON.stringify(validation));
+  await input.fill("");
+  await page.evaluate(()=>{const f=document.getElementById("p7-feedback");f.textContent="";f.removeAttribute("data-result");});
+ }
+ return {applicable:true,...result,validation,errors};
+}
+async function theme(page,row,theme){
+ if(!row.pedagogy?.exercise)return null;
+ const result=await page.evaluate(()=>{
+  const rgb=s=>s.match(/[\d.]+/g)?.slice(0,3).map(Number);
+  const luminance=c=>{const a=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*a[0]+.7152*a[1]+.0722*a[2];};
+  const contrast=(a,b)=>{a=luminance(a);b=luminance(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);};
+  const bg=e=>{for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n).backgroundColor;if(s!=="rgba(0, 0, 0, 0)"&&s!=="transparent")return rgb(s);}return [255,255,255];};
+  const nodes=[...document.querySelectorAll("main[data-p7-contract] h2,main[data-p7-contract] .libelle-reponse,main[data-p7-contract] .aide-saisie,main[data-p7-contract] button")].filter(e=>e.getClientRects().length&&!e.hidden);
+  return nodes.map(e=>({label:e.textContent.trim().slice(0,60),contrast:contrast(rgb(getComputedStyle(e).color),bg(e)),font:parseFloat(getComputedStyle(e).fontSize),height:e.getBoundingClientRect().height}));
+ });
+ const errors=result.filter(r=>r.contrast<4.5).map(r=>"P7_UI_CONTRAST:"+theme+":"+r.label+":"+r.contrast.toFixed(2));
+ const checkbox=page.locator(".refonte-projection input");
+ if(await checkbox.count()!==1)errors.push("P7_PROJECTION_SETTING_MISSING");
+ else{
+  await checkbox.check();
+  const projection=await page.evaluate(()=>({
+   active:document.documentElement.dataset.projection,
+   font:parseFloat(getComputedStyle(document.getElementById("enonce")).fontSize),
+   overflow:document.documentElement.scrollWidth>innerWidth+2
+  }));
+  if(projection.active!=="true"||projection.font<21||projection.overflow)errors.push("P7_PROJECTION_METRICS:"+theme+":"+JSON.stringify(projection));
+  await checkbox.uncheck();
+ }
+ return {theme,ui:result,errors};
+}
+async function sheets(browser,root,manifest,records){
+ const out=path.join(root,"artifacts/refonte/planches");fs.mkdirSync(out,{recursive:true});
+ const rows=manifest.pages.filter(r=>r.pedagogy?.exercise);
+ const index=[];
+ const escape=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+ const context=await browser.newContext({viewport:{width:1280,height:900},deviceScaleFactor:1});
+ const page=await context.newPage();
+ for(const width of [390,1280])for(let n=0;n<rows.length;n+=8){
+  const group=rows.slice(n,n+8),name="planche-"+width+"-"+String(n/8+1).padStart(2,"0");
+  const cards=group.map(row=>{
+   const record=records.find(r=>r.route===row.route&&r.width===width);
+   if(!record?.beforeEvidence||!record.evidence?.length)throw new Error("P7_SHEET_MISSING_ROUTE:"+row.route);
+   const images=[record.beforeEvidence,...record.evidence];
+   return '<section><h2>'+escape(row.route)+'</h2><div class="grid">'+images.map((image,i)=>{
+    const bytes=fs.readFileSync(path.join(root,"artifacts/refonte/batch",image));
+    return '<figure><figcaption>'+["Source historique","Cahier","Clair","Sombre"][i]+'</figcaption><a href="../batch/'+image+'"><img alt="'+escape(row.route)+'" src="data:image/jpeg;base64,'+bytes.toString("base64")+'"></a></figure>';
+   }).join("")+'</div></section>';
+  }).join("");
+  const html='<!doctype html><meta charset="utf-8"><title>'+name+'</title><style>body{margin:0;padding:16px;background:#eee;font:14px Arial;color:#16223e}h1{font-size:24px}h2{font-size:15px;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}figure{margin:0;background:white}figcaption{padding:8px;font-weight:bold}img{width:100%;height:420px;object-fit:cover;object-position:top}section{break-inside:avoid;margin-bottom:20px}</style><h1>P7 · '+width+' px · Source et trois apparences</h1>'+cards;
+  fs.writeFileSync(path.join(out,name+".html"),html);
+  await page.setContent(html);
+  await page.screenshot({path:path.join(out,name+".jpg"),fullPage:true,type:"jpeg",quality:65});
+  index.push({name,width,routes:group.map(r=>r.route)});
+ }
+ const html='<!doctype html><meta charset="utf-8"><title>Planches comparatives P7</title><style>body{font:18px Arial;max-width:1000px;margin:30px auto}a{display:block;margin:12px}img{max-width:220px;vertical-align:top}</style><h1>Planches comparatives de tous les exercices</h1><p>Chaque planche compare la source aux trois apparences. Cliquer sur une vignette dans une planche HTML ouvre la capture complète.</p>'+index.map(r=>'<a href="'+r.name+'.html"><img alt="" src="'+r.name+'.jpg"> '+r.name+' · '+r.routes.length+' exercices</a>').join("");
+ fs.writeFileSync(path.join(out,"index.html"),html);
+ fs.writeFileSync(path.join(out,"coverage.json"),JSON.stringify({exerciseRoutes:rows.length,widths:[390,1280],appearances:["cahier","clair","sombre"],sheets:index},null,2));
+ await context.close();
+ console.log("P7_SHEETS_SUMMARY="+JSON.stringify({routes:rows.length,sheets:index.length}));
+}
+module.exports={structural,theme,sheets};
