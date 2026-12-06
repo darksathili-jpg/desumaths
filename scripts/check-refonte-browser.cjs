@@ -134,9 +134,12 @@ async function inspect(browser, base, row, width, seed) {
         const metrics = await page.evaluate(() => ({
           theme: document.documentElement.dataset.theme,
           viewport: innerWidth, scroll: document.documentElement.scrollWidth,
-          columns: document.querySelector(".exercice-colonnes") ? getComputedStyle(document.querySelector(".exercice-colonnes")).gridTemplateColumns : null
+          columns: document.querySelector(".exercice-colonnes") ? getComputedStyle(document.querySelector(".exercice-colonnes")).gridTemplateColumns : null,
+          legacyHeadingBottom: document.querySelector(".refonte-legacy .dm-heading")?.getBoundingClientRect().bottom ?? null,
+          statementTop: document.querySelector(".refonte-legacy .refonte-enonce")?.getBoundingClientRect().top ?? null
         }));
         if (metrics.theme !== theme) record.newErrors.push("THEME_NOT_APPLIED:" + theme);
+        if (metrics.legacyHeadingBottom !== null && metrics.statementTop !== null && metrics.legacyHeadingBottom > metrics.statementTop + 2) record.newErrors.push("TITLE_AFTER_STATEMENT:" + theme);
         if (metrics.scroll > width + 2) record.newErrors.push("PAGE_OVERFLOW:" + theme + ":" + metrics.scroll);
         const name = hash(row.route) + "-" + width + "-" + seed + "-" + theme + ".jpg";
         await page.screenshot({path:path.join(out,name),fullPage:true,type:"jpeg",quality:55});
@@ -183,7 +186,7 @@ async function inspect(browser, base, row, width, seed) {
         Math.random=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
       });
       const representative = [...new Map(changed.map(row=>[row.family,row])).values()];
-      for(const route of ["2nde/Equations/Equations produits/Equationsproduits.html","Serveur Latex/latex_javascript.html"]){
+      for(const route of ["2nde/Equations/Equations produits/Equationsproduits.html","Serveur Latex/latex_javascript.html","1ST/Suites/Suites arithmetiques/Calcul de raison/Suites arithmetique calcul de raison.html"]){
         const row=changed.find(row=>row.route===route);
         if(row&&!representative.some(r=>r.route===route))representative.push(row);
       }

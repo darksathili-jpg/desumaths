@@ -7,8 +7,8 @@ html[data-theme="sombre"]{color-scheme:dark;--papier:#151c2b;--grille:#3b465b;--
 .refonte-theme select:focus-visible{outline:3px solid var(--rouge,#cf2b3f);outline-offset:3px}
 body.dm-vintage.dm-refonte{padding:0;background-color:var(--papier);color:var(--encre);font-family:var(--police-texte)}
 .dm-refonte .refonte-legacy .container-fluid{display:contents}
-.dm-refonte .refonte-enonce{grid-column:1;grid-row:1}
-.dm-refonte .refonte-solution{grid-column:2;grid-row:1}
+.dm-refonte .refonte-enonce{grid-column:1}
+.dm-refonte .refonte-solution{grid-column:2}
 .dm-refonte .refonte-correction{grid-column:1/-1}
 .dm-refonte .refonte-legacy .exercice-colonnes>:is(a,button){grid-column:1/-1;justify-self:start}
 .dm-refonte .refonte-legacy .container-fluid>:is(a,button){grid-column:1/-1;justify-self:start}
