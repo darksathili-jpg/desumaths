@@ -25,6 +25,19 @@ async function structural(page,row,width){
   if(width>900&&!["figure","tableau"].includes(row.pedagogy.family)&&result.aids.x<result.statement.x+result.statement.width-2)errors.push("P7_DESKTOP_COLUMNS");
   if(width<=900&&result.aids.y<result.statement.y+result.statement.height-2)errors.push("P7_MOBILE_STACK");
  }
+ const toggleEvidence=[];
+ for(const [buttonId,targetId] of [["solutions","solution"],["correction","correctiond"]]){
+  const button=page.locator("#"+buttonId),target=page.locator("#"+targetId);
+  if(!await button.count()||!await button.isVisible()||!await target.count())continue;
+  await button.click();
+  await page.waitForFunction(id=>{const e=document.getElementById(id);return e.hidden||getComputedStyle(e).display==="none";},targetId,{timeout:2000}).catch(()=>{});
+  const hidden=!await target.isVisible();
+  await button.click();
+  await page.waitForFunction(id=>{const e=document.getElementById(id);return !e.hidden&&getComputedStyle(e).display!=="none";},targetId,{timeout:2000}).catch(()=>{});
+  const shown=await target.isVisible(),expanded=await button.getAttribute("aria-expanded");
+  toggleEvidence.push({buttonId,hidden,shown,expanded});
+  if(!hidden||!shown||expanded!=="true")errors.push("P7_TOGGLE_BEHAVIOR:"+buttonId);
+ }
  let validation={status:result.state?.validatorStatus};
  if(result.state?.validatorStatus==="native-exact-equation"){
   const good=await page.evaluate(()=>{
@@ -62,7 +75,7 @@ async function structural(page,row,width){
   await input.fill("");
   await page.evaluate(()=>{const f=document.getElementById("p7-feedback");f.textContent="";f.removeAttribute("data-result");});
  }
- return {applicable:true,...result,validation,errors};
+ return {applicable:true,...result,validation,toggleEvidence,errors};
 }
 async function theme(page,row,theme){
  if(!row.pedagogy?.exercise)return null;
@@ -87,6 +100,16 @@ async function theme(page,row,theme){
    figures:[...document.querySelectorAll(".p7-figure-region canvas")].filter(e=>e.getClientRects().length).map(e=>({id:e.id,scale:e.getBoundingClientRect().width/e.width,contained:e.parentElement.scrollWidth>=e.getBoundingClientRect().width-2}))
   }));
   if(projection.active!=="true"||projection.font<21||projection.overflow||projection.figures.some(f=>f.scale<1.79||!f.contained))errors.push("P7_PROJECTION_METRICS:"+theme+":"+JSON.stringify(projection));
+  for(const region of await page.locator(".p7-figure-region").all()){
+   if(!await region.isVisible()||!await region.evaluate(e=>e.scrollWidth>e.clientWidth+2))continue;
+   await region.evaluate(e=>{e.scrollLeft=0;e.focus();});
+   await page.keyboard.press("ArrowRight");
+   await page.waitForFunction(e=>e.scrollLeft>0,await region.elementHandle(),{timeout:2000}).catch(()=>{});
+   const scrolled=await region.evaluate(e=>e.scrollLeft>0);
+   if(!scrolled)errors.push("P7_PROJECTED_FIGURE_KEYBOARD");
+   await region.evaluate(e=>{e.scrollLeft=0;e.blur();});
+   break;
+  }
   await checkbox.uncheck();
  }
  return {theme,ui:result,errors};

@@ -123,6 +123,23 @@
     region.style.setProperty("--figure-width",canvas.width+"px");
     canvas.before(region);region.append(canvas);
   }
+  for(const [button,target,noun] of [[controls.solutions,answer,"la solution"],[controls.correction,detail,"la correction détaillée"]]){
+    if(!button||!target)continue;
+    let open,pending=false;
+    button.addEventListener("click",()=>{
+      open=pending?!open:target.hidden||getComputedStyle(target).display==="none";pending=true;
+    },true);
+    button.addEventListener("click",()=>requestAnimationFrame(()=>{
+      pending=false;target.hidden=!open;target.style.display=open?"block":"none";
+      button.setAttribute("aria-controls",target.id);button.setAttribute("aria-expanded",String(open));
+      button.textContent=(open?"Masquer ":"Afficher ")+noun;
+      if(open){
+        const math=window.MathJax;
+        if(math?.Hub?.Queue)math.Hub.Queue(["Typeset",math.Hub,target]);
+        else if(math?.typesetPromise)math.typesetPromise([target]).catch(e=>console.warn("MathJax",e.message));
+      }
+    }));
+  }
   document.body.dataset.p7Ready="true";
   window.DesumathsPedagogy={inspect:()=>({...state}),mathSources};
   if(!answerPanel)return;
