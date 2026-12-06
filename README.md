@@ -18,3 +18,7 @@ Les archives originales sont conservées séparément. Elles ne sont pas encore 
 - G4 : recette et installateur Windows.
 
 Aucune publication, fusion, ni validation pédagogique implicite. Les fonctionnalités sont validées uniquement avec des preuves de tests.
+
+## Refonte de décembre 2026
+
+La branche `refonte-decembre-2026` contient le moteur de migration et le nouvel export Web. Voir [le dossier de réalisation, les preuves et la restauration](docs/REFONTE_DECEMBRE_2026.md). Les états G0–G4 ci-dessus décrivent l'historique initial du projet ; ils ne remplacent pas le manifeste de cette reprise. Fusion et publication après recette et validation finale.

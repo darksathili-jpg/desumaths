@@ -15,6 +15,10 @@ for(const row of manifest.resources) {
  if(overlays.has(row.route))runtimeChanges.push({route:row.route,sourceSha256:row.sha256,outputSha256:actual});
  else if(actual!==row.sha256)mismatches.push(row.route);
 }
+for(const alias of manifest.assetAliases||[]){
+ if(sha(fs.readFileSync(path.join(web,alias.target)))!==alias.outputSha256)mismatches.push(alias.target);
+ if(sha(fs.readFileSync(path.join(root,"renderer",alias.source)))!==alias.sourceSha256)mismatches.push("source:"+alias.source);
+}
 fs.mkdirSync(path.join(root,"artifacts/refonte"),{recursive:true});
 fs.writeFileSync(path.join(root,"artifacts/refonte/export-audit.json"),JSON.stringify({
  pages:manifest.pages.length,resources:manifest.resources.length,mismatches,runtimeChanges

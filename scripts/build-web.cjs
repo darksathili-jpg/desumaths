@@ -35,6 +35,24 @@ const review = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta
 fs.writeFileSync(path.join(dest,"verification-refonte.html"),review);
 report.generatedPages = [{route:"verification-refonte.html",sha256:sha(Buffer.from(review)),state:"NON_TESTE"}];
 report.generatedResources = ["manifest.webmanifest",".nojekyll"].map(route => ({route,sha256:sha(fs.readFileSync(path.join(dest,route)))}));
+// Explicit, reviewed aliases repair existing menu URLs without renaming any source PDF.
+const aliases = JSON.parse(fs.readFileSync(path.join(__dirname,"refonte/asset-aliases.json"),"utf8")).aliases;
+report.assetAliases = [];
+for (const alias of aliases) {
+  for (const route of [alias.source,alias.target])
+    if (!route || route.startsWith("/") || route.includes("\\") || route.split("/").some(part=>!part||part==="."||part===".."))
+      throw new Error("INVALID_ASSET_ALIAS");
+  const original=path.join(src,alias.source),target=path.join(dest,alias.target);
+  if (!fs.lstatSync(original).isFile()) throw new Error("ALIAS_SOURCE_NOT_REGULAR");
+  const bytes=fs.readFileSync(original),digest=sha(bytes);
+  if (fs.existsSync(target)) {
+    if (sha(fs.readFileSync(target))!==digest) throw new Error("ALIAS_DESTINATION_CONFLICT:"+alias.target);
+  } else {
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.copyFileSync(original,target,fs.constants.COPYFILE_EXCL);
+  }
+  report.assetAliases.push({...alias,sourceSha256:digest,outputSha256:digest});
+}
 report.restorationScope = "renderer sources before optional TeX runtime staging";
 fs.writeFileSync(path.join(dest,"refonte-manifest.json"),JSON.stringify(report,null,2)+"\n");
 console.log(JSON.stringify({output:dest,...report.summary,sourceFilesUntouched:true,automaticAcceptance:false}));

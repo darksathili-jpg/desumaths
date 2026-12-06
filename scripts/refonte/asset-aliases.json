@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "aliases": [
+    {
+      "source": "2nde/Fonctions/Correction pas a╠Ç pas exercice 1 fiche hyperbole et questions 2nde 20-21.pdf",
+      "target": "2nde/Fonctions/Correction pas à pas exercice 1 fiche hyperbole et questions 2nde 20-21.pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "2nde/Fonctions/Correction pas a╠Ç pas exercice 2 fiche hyperbole et questions 2nde 20-21.pdf",
+      "target": "2nde/Fonctions/Correction pas à pas exercice 2 fiche hyperbole et questions 2nde 20-21.pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "2nde/Fonctions/Corrige pas a╠Ç pas exercice 1 fiche paraboles et questions 2nde 20-21.pdf",
+      "target": "2nde/Fonctions/Corrige pas à pas exercice 1 fiche paraboles et questions 2nde 20-21.pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "2nde/Fonctions/Corrige pas a╠Ç pas exercice 2 fiche paraboles et questions 2nde 20-21.pdf",
+      "target": "2nde/Fonctions/Corrige pas à pas exercice 2 fiche paraboles et questions 2nde 20-21.pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "2nde/Valeur absolue/Valeurabsolue(equations,inequations).pdf",
+      "target": "2nde/Nombres et calculs/Valeurabsolue(equations,inequations).pdf",
+      "reason": "historical-menu-directory"
+    },
+    {
+      "source": "Tale Spe/Equations differentielles/Equationsdiffe╠ürentielles.pdf",
+      "target": "Tale Spe/Equations differentielles/Equationsdifférentielles.pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "Tale Spe/Ln/Exercice ln Ame╠ürique du Nord mai 2021.pdf",
+      "target": "Tale Spe/Ln/Exercice ln Amérique du Nord mai 2021.pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "Tale Spe/Ln/Exercice ln Me╠ütropole mars 2021 (sujet 1).pdf",
+      "target": "Tale Spe/Ln/Exercice ln Métropole mars 2021 (sujet 1).pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "Tale Spe/Ln/Exercice ln Me╠ütropole mars 2021 (sujet 2).pdf",
+      "target": "Tale Spe/Ln/Exercice ln Métropole mars 2021 (sujet 2).pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "Tale Spe/Ln/Exercice ln Polyne╠üsie juin 2021.pdf",
+      "target": "Tale Spe/Ln/Exercice ln Polynésie juin 2021.pdf",
+      "reason": "historical-import-encoding"
+    },
+    {
+      "source": "Tale Spe/Ln/E╠üquations, ine╠üquations ln.pdf",
+      "target": "Tale Spe/Ln/Équations, inéquations ln.pdf",
+      "reason": "historical-import-encoding"
+    }
+  ]
+}

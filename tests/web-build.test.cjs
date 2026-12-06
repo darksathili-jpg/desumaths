@@ -88,3 +88,12 @@ test("degree-three exercise keeps its correct title in the visible heading",()=>
  assert.ok(h.includes("<h1>Fonctions de degré 3 (forme développée)</h1>"));
  assert.doesNotMatch(h,/Focntions/i);
 });
+
+test("recovered menu PDF URLs are byte-identical aliases and never rename historical assets",()=>{
+ for(const alias of manifest.assetAliases) {
+  assert.deepEqual(fs.readFileSync(path.join(output,alias.target)),fs.readFileSync(path.join(source,alias.source)),alias.target);
+  assert.equal(sha(fs.readFileSync(path.join(output,alias.target))),alias.outputSha256);
+  assert.ok(fs.existsSync(path.join(output,alias.source)),alias.source);
+ }
+ assert.equal(manifest.assetAliases.length,JSON.parse(fs.readFileSync(path.join(root,"scripts/refonte/asset-aliases.json"),"utf8")).aliases.length);
+});

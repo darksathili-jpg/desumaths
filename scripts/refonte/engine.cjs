@@ -139,6 +139,9 @@ function transform(html, route) {
       dependencyChanges.push({kind:"decorative-image-local", previous:tag.attrs.src, replacement});
     }
   }
+  const prototypeNotice = '<aside class="refonte-notice" aria-label="Page historique"><strong>Ancien prototype incomplet.</strong> Cette page conserve des cellules provisoires ; elle ne constitue pas un exercice validé. Retrouvez les exercices disponibles depuis l’accueil.</aside>';
+  if(before.family==="latex-workshop" && !before.ids.includes("latex-source"))
+    add(body.end,body.end,'\n<aside class="refonte-notice" aria-label="Atelier historique"><strong>Document historique.</strong> Sa compilation complète dans le navigateur reste à vérifier. <a href="'+prefix+'Serveur%20Latex/latex_javascript.html">Ouvrir l’atelier LaTeX</a>.</aside>\n');
   const legacy = ["legacy", "legacy-table"].includes(before.family);
   if (legacy) {
     if (Object.keys(body.attrs).length) throw new Error("BODY_ATTRIBUTES_REQUIRE_REVIEW");
@@ -161,7 +164,7 @@ function transform(html, route) {
     add(body.start, body.end, '<body class="dm-vintage dm-refonte">\n' +
       '<a class="dm-vintage-skip" href="#enonces">Aller directement à l’exercice</a>\n' +
       '<header class="entete"><a class="marque" href="' + prefix + 'index.html">Desum<span class="marque-accent">@</span>ths</a></header>\n' +
-      '<main class="exercice-layout refonte-legacy' + (before.family === "legacy-table" ? ' refonte-table' : '') + '">' + intro + '<div class="exercice-colonnes">\n');
+      '<main class="exercice-layout refonte-legacy' + (before.family === "legacy-table" ? ' refonte-table' : '') + '">' + intro + (before.family==="legacy-table" ? prototypeNotice : "") + '<div class="exercice-colonnes">\n');
     const byId = id => before.tags.find(t => t.attrs.id === id);
     const statement = byId("enonces"), solution = byId("solutions"), answer = byId("solution"),
       correction = byId("correction"), detail = byId("correctiond");

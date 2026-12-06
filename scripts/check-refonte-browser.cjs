@@ -72,16 +72,43 @@ async function inspect(browser, base, row, width, seed) {
   const route = row.route.split("/").map(encodeURIComponent).join("/");
   async function visit(prefix) {
     await page.goto(base + prefix + route, {waitUntil:"domcontentloaded",timeout:30000});
+    if (phase === "migrated") {
+      await page.waitForLoadState("load", {timeout:20000}).catch(() => {});
+      const beforeManualTypeset = await snapshot(page);
+      const needsMath = /\\\\[a-zA-Z]|\$/.test(JSON.stringify(beforeManualTypeset));
+      if (needsMath) {
+        try {
+          await page.waitForFunction(() => document.querySelectorAll("mjx-container,.MathJax").length > 0, null, {timeout:12000});
+        } catch { record.newErrors.push("AUTOMATIC_MATH_RENDERING_UNAVAILABLE"); }
+      }
+      record.automaticMathRendered = await page.locator("mjx-container,.MathJax").count();
+    }
     await settle(page);
     const initial = await snapshot(page);
-    for (const id of ["solutions", "correction"]) {
-      const button = page.locator("#" + id);
-      if (await button.count() && await button.isVisible()) { await button.click(); await settle(page); }
+    async function reveal() {
+      for (const id of ["solutions", "correction"]) {
+        const button = page.locator("#" + id);
+        if (await button.count() && await button.isVisible()) { await button.click(); await settle(page); }
+      }
     }
-    return {initial, revealed: await snapshot(page)};
+    await reveal();
+    const revealed = await snapshot(page);
+    const restart = page.locator("#recommencer");
+    let restarted = null, restartVisibility = null;
+    if (await restart.count() && await restart.isVisible()) {
+      await restart.click(); await settle(page);
+      restarted = await snapshot(page);
+      restartVisibility = await page.evaluate(() => ["solution","correctiond"].map(id => {
+        const e=document.getElementById(id);
+        return e ? {id,hidden:e.hidden,display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility} : null;
+      }));
+      await reveal();
+    }
+    return {initial, revealed, restarted, restartVisibility};
   }
   try {
     const baseline = await visit("/dist/refonte-source/");
+    record.baselineMathRendered = await page.locator("mjx-container,.MathJax").count();
     currentErrors = record.errors; phase = "migrated";
     const migrated = await visit("/dist/web/");
     if (JSON.stringify(baseline) !== JSON.stringify(migrated))
@@ -98,6 +125,7 @@ async function inspect(browser, base, row, width, seed) {
     const mathRequired = /\\\\[a-zA-Z]|\$/.test(JSON.stringify(migrated)); // diagnostic only
     record.mathRendered = await page.locator("mjx-container,.MathJax").count();
     record.mathRequired = mathRequired;
+    if (mathRequired && record.mathRendered === 0) record.newErrors.push("MATH_RENDERING_UNAVAILABLE");
     const selector = page.locator(".refonte-theme select");
     if (await selector.count() !== 1) record.newErrors.push("THEME_SELECTOR_MISSING");
     else {
@@ -135,6 +163,7 @@ async function inspect(browser, base, row, width, seed) {
   const base = "http://127.0.0.1:" + server.address().port;
   const browser = await chromium.launch({channel:"chrome",headless:true});
   const records = [];
+  const browserVersion = browser.version();
   try {
     const tasks = rows.flatMap(row => [390,1280].flatMap(width => (all ? [7919] : [7919,15838]).map(seed => ({row,width,seed}))));
     let index = 0;
@@ -148,17 +177,37 @@ async function inspect(browser, base, row, width, seed) {
     await page.locator(".refonte-theme select").selectOption("sombre");
     await page.reload({waitUntil:"domcontentloaded"});
     if (await page.locator(".refonte-theme select").inputValue() !== "sombre") throw new Error("THEME_PERSISTENCE_FAILURE");
-    for (const [width,name] of [[1280,"desktop"],[390,"mobile"]]) {
-      await page.setViewportSize({width,height:700});
-      await page.goto(base+"/dist/web/1ST/Derivees/Derivees.html",{waitUntil:"domcontentloaded"});
-      await settle(page); await page.locator("#correction").click(); await settle(page);
-      const bytes = await page.screenshot({path:path.join(out,"review-"+name+".jpg"),type:"jpeg",quality:35});
-      // Small real captures can be inspected through the job log without publishing a preview.
-      console.log("REFONTE_IMAGE_"+name.toUpperCase()+"="+bytes.toString("base64"));
+    if (!all) {
+      await context.addInitScript(() => {
+        let state=7919;
+        Math.random=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
+      });
+      const representative = [...new Map(changed.map(row=>[row.family,row])).values()];
+      for(const route of ["2nde/Equations/Equations produits/Equationsproduits.html","Serveur Latex/latex_javascript.html"]){
+        const row=changed.find(row=>row.route===route);
+        if(row&&!representative.some(r=>r.route===route))representative.push(row);
+      }
+      for(let index=0;index<representative.length;index++){
+        const row=representative[index];
+        console.log("REFONTE_REVIEW_META="+JSON.stringify({index,route:row.route,family:row.family}));
+        for(const [width,name] of [[1280,"DESKTOP"],[390,"MOBILE"]]){
+          await page.setViewportSize({width,height:800});
+          await page.goto(base+"/dist/web/"+row.route.split("/").map(encodeURIComponent).join("/"),{waitUntil:"domcontentloaded"});
+          await settle(page);
+          const select=page.locator(".refonte-theme select");
+          if(await select.count())await select.selectOption("cahier");
+          for(const id of ["solutions","correction"]){
+            const button=page.locator("#"+id);
+            if(await button.count()&&await button.isVisible()){await button.click();await settle(page);}
+          }
+          const bytes=await page.screenshot({path:path.join(out,"review-"+index+"-"+name.toLowerCase()+".jpg"),fullPage:true,type:"jpeg",quality:30});
+          console.log("REFONTE_REVIEW_IMAGE_"+index+"_"+name+"="+bytes.toString("base64"));
+        }
+      }
     }
     await context.close();
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
-  const summary = {automaticAcceptance:false,visualReview:"ATTENTE_INSPECTION",mode:all?"batch":"samples",structures:groups.size,
+  const summary = {automaticAcceptance:false,visualReview:"ATTENTE_INSPECTION",browserVersion,nodeVersion:process.version,mode:all?"batch":"samples",structures:groups.size,
     routes:rows.length,cases:records.length,regressions:records.filter(r=>r.newErrors.length).length,
     inheritedExceptions:records.filter(r=>r.state==="EXCEPTION_DEPENDANCE_OU_SOURCE").length,records};
   fs.writeFileSync(path.join(out,"report.json"),JSON.stringify(summary,null,2)+"\n");
