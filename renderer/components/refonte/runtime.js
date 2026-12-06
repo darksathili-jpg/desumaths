@@ -5,7 +5,10 @@
   try { const saved = localStorage.getItem("desumaths.apparence"); if (valid.includes(saved)) preferred = saved; } catch {}
   document.documentElement.dataset.theme = preferred;
   function accessibleMath(root) {
-    for (const element of root.querySelectorAll("#enonce,#enonce2,#solution,#correctiond,.MathJax_Display,mjx-container[display='true']")) {
+    const selector="#enonce,#enonce2,#solution,#correctiond,.MathJax_Display,mjx-container[display='true']";
+    const elements=[...root.querySelectorAll(selector)];
+    if(root.matches?.(selector))elements.unshift(root);
+    for (const element of elements) {
       if (element.clientWidth && element.scrollWidth > element.clientWidth + 2) {
         element.classList.add("refonte-scrollable");
         element.tabIndex = 0;
