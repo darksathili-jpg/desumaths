@@ -33,6 +33,7 @@
     return;
   }
   const enonce=$("enonce"),answer=$("solution"),detail=$("correctiond");
+  const controls=Object.fromEntries(["solutions","correction","recommencer","accueil","MenuSeconde","MenuSecondeEquations"].map(id=>[id,$(id)]));
   const sourceStatement=$("enonces")||enonce.closest(".exercice-feuille,.dm-panel,.panel")||enonce;
   const oldMain=enonce.closest("main");
   const title=document.querySelector("h1")?.textContent.trim()||document.title.replace(/\s*[—·].*$/,"");
@@ -55,9 +56,11 @@
   wrapper.append(sourceStatement);sheet.append(wrapper);
   const notice=document.querySelector(".refonte-notice");
   if(notice)sheet.prepend(notice);
-  const advice=el("p","conseil",metadata.advice);sheet.append(el("div","separateur-note"),advice);
+  if(!sourceStatement.querySelector(".conseil,.dm-note")){
+    const advice=el("p","conseil",metadata.advice);sheet.append(el("div","separateur-note"),advice);
+  }
   const actions=el("div","actions-exercice");
-  const restart=$("recommencer");
+  const restart=controls.recommencer;
   if(restart){restart.className="action-principale";restart.textContent="↻ Nouvel exercice";actions.append(restart);sheet.append(actions);}
   columns.append(sheet);
   const aids=el("section","exercice-aides");aids.setAttribute("aria-label","Réponse et méthode");
@@ -76,18 +79,18 @@
     return section;
   }
   let answerPanel;
-  if($("solutions")&&answer){
-    answerPanel=panel("answer","Vérifier ma réponse",$("solutions"),answer);
+  if(controls.solutions&&answer){
+    answerPanel=panel("answer","Vérifier ma réponse",controls.solutions,answer);
     aids.append(answerPanel);
   }
-  if($("correction")&&detail)aids.append(panel("method","Comprendre la méthode",$("correction"),detail));
+  if(controls.correction&&detail)aids.append(panel("method","Comprendre la méthode",controls.correction,detail));
   if(aids.children.length)columns.append(aids);
   main.append(crumb,intro,columns);
   const nav=el("nav","retour-exercice");nav.setAttribute("aria-label","Retours");
   const knownNav=document.querySelector(".retour-exercice,.dm-retours,.nav");
   if(knownNav&&!main.contains(knownNav))nav.append(...knownNav.childNodes);
   for(const id of ["accueil","MenuSeconde","MenuSecondeEquations"]){
-    const button=$(id);if(button&&!main.contains(button)&&!nav.contains(button))nav.append(button);
+    const button=controls[id];if(button&&!main.contains(button)&&!nav.contains(button))nav.append(button);
   }
   if(nav.childNodes.length)main.append(nav);
   const header=document.querySelector(".entete,.dm-nav,.dm-vintage-header");

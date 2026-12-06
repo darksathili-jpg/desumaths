@@ -26,7 +26,7 @@
       raisonnement:"Rédige ta démarche sur ton cahier avant de consulter le corrigé."
     }[family];
     const responseForm=/factorisation/.test(r)?"factorized":/developpements/.test(r)?"expanded":null;
-    return {exercise,level,family,validation,responseForm,advice,reference:route===REFERENCE,incomplete:info.family==="legacy-table"};
+    return {exercise,level,family,validation,responseForm,advice,hasMethod:info.ids.includes("correction")&&info.ids.includes("correctiond"),reference:route===REFERENCE,incomplete:info.family==="legacy-table"};
   }
   return {REFERENCE,classify};
 });

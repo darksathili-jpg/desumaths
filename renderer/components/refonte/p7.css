@@ -43,7 +43,7 @@ body.p7-app::before,body.p7-app::after{display:none!important}
 /* Projection is an explicit setting, independent of the three appearances. */
 html[data-projection="true"] body{font-size:20px!important}
 html[data-projection="true"] .p7-layout,html[data-projection="true"] main.exercice-layout{max-width:1600px!important;padding-left:28px!important;padding-right:28px!important}
-html[data-projection="true"] .p7-app :is(#enonce,#solution,#correctiond){font-size:1.35rem!important}
+html[data-projection="true"] body.p7-app #enonce,html[data-projection="true"] body.p7-app #solution,html[data-projection="true"] body.p7-app #correctiond{font-size:1.35rem!important}
 html[data-projection="true"] .p7-app :is(button,input,label,.conseil,.panneau-reponse p){font-size:1.125rem!important}
 html[data-projection="true"] .p7-app .aide-saisie{font-size:1rem!important}
 html[data-projection="true"] .p7-app .exercice-feuille{background-image:none!important}
@@ -59,3 +59,5 @@ html[data-projection="true"] .p7-app .exercice-feuille{background-image:none!imp
  .p7-app .saisie-reponse{display:block}
  .p7-app .saisie-reponse :is(input,button){width:100%;margin-bottom:10px}
 }
+
+body.p7-app[data-p7-route="2nde/Equations/Equationsdegre1/Equationsdegre1.html"] #enonce{display:flex!important;align-items:center;justify-content:center;text-align:center!important}

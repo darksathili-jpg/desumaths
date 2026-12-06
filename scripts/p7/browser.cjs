@@ -6,7 +6,7 @@ async function structural(page,row,width){
   const api=window.DesumathsPedagogy,state=api?.inspect(),q=s=>document.querySelector(s),visible=e=>e&&e.getClientRects().length&&!e.hidden;
   const root=q("main[data-p7-contract]");
   const headings=root?[...root.querySelectorAll("h2")].filter(visible).map(n=>n.textContent.trim()):[];
-  const statement=q(".p7-statement")||q(".exercice-feuille"),aids=q(".exercice-aides");
+  const statement=root?.querySelector(".p7-statement,.exercice-feuille"),aids=root?.querySelector(".exercice-aides");
   const box=e=>e?{x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height}:null;
   const ids=[...document.querySelectorAll("[id]")].map(e=>e.id);
   return {state,root:!!root,headings,statement:box(statement),aids:box(aids),
@@ -20,7 +20,7 @@ async function structural(page,row,width){
  if(!result.statementVisible)errors.push("P7_STATEMENT_HIDDEN");
  if(result.duplicateIds.length)errors.push("P7_DUPLICATE_ID");
  if(result.fakeValidation)errors.push("P7_FAKE_VALIDATION");
- if(!row.pedagogy.incomplete&&JSON.stringify(result.headings)!==JSON.stringify(["À toi de jouer","Vérifier ma réponse","Comprendre la méthode"]))errors.push("P7_PANEL_HEADINGS:"+result.headings.join("|"));
+ if(!row.pedagogy.incomplete&&JSON.stringify(result.headings)!==JSON.stringify(["À toi de jouer","Vérifier ma réponse",...(row.pedagogy.hasMethod?["Comprendre la méthode"]:[])]))errors.push("P7_PANEL_HEADINGS:"+result.headings.join("|"));
  if(result.aids&&result.statement){
   if(width>900&&!["figure","tableau"].includes(row.pedagogy.family)&&result.aids.x<result.statement.x+result.statement.width-2)errors.push("P7_DESKTOP_COLUMNS");
   if(width<=900&&result.aids.y<result.statement.y+result.statement.height-2)errors.push("P7_MOBILE_STACK");
@@ -50,7 +50,7 @@ async function structural(page,row,width){
   const input=page.locator("#p7-response");
   await input.fill("<img src=x onerror=alert(1)>");await page.locator(".p7-answer-form button").click();
   validation.invalid=await page.locator("#p7-feedback").getAttribute("data-result");
-  await input.fill(samples.good);await page.locator(".p7-answer-form button").click();
+  await input.fill(samples.good);await input.press("Enter");
   validation.good=await page.locator("#p7-feedback").getAttribute("data-result");
   const wrong=samples.kind==="finite-set"?"{999999}":samples.kind==="tuple"?"(999999;999999)":samples.kind==="intervals"?"[999998;999999]":"999999";
   await input.fill(wrong);await page.locator(".p7-answer-form button").click();
@@ -76,6 +76,7 @@ async function theme(page,row,theme){
  if(await checkbox.count()!==1)errors.push("P7_PROJECTION_SETTING_MISSING");
  else{
   await checkbox.check();
+  await page.waitForFunction(()=>parseFloat(getComputedStyle(document.getElementById("enonce")).fontSize)>=21,null,{timeout:2000}).catch(()=>{});
   const projection=await page.evaluate(()=>({
    active:document.documentElement.dataset.projection,
    font:parseFloat(getComputedStyle(document.getElementById("enonce")).fontSize),

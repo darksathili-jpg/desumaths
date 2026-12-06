@@ -153,7 +153,7 @@
   }
   function expected(kind,sources){
     if(!Array.isArray(sources)||sources.length!==1)return null;
-    let s=sources[0].trim();
+    let s=sources[0].trim().replace(/\\(?:left|right|displaystyle|textstyle)\b/g,"");
     if(kind==="finite-set"||kind==="intervals"){
       if(!/^S\s*=/.test(s))return null;
     }else if(kind==="tuple"){
