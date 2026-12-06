@@ -83,9 +83,10 @@ async function theme(page,row,theme){
   const projection=await page.evaluate(()=>({
    active:document.documentElement.dataset.projection,
    font:parseFloat(getComputedStyle(document.getElementById("enonce")).fontSize),
-   overflow:document.documentElement.scrollWidth>innerWidth+2
+   overflow:document.documentElement.scrollWidth>innerWidth+2,
+   figures:[...document.querySelectorAll(".p7-figure-region canvas")].filter(e=>e.getClientRects().length).map(e=>({id:e.id,scale:e.getBoundingClientRect().width/e.width,contained:e.parentElement.scrollWidth>=e.getBoundingClientRect().width-2}))
   }));
-  if(projection.active!=="true"||projection.font<21||projection.overflow)errors.push("P7_PROJECTION_METRICS:"+theme+":"+JSON.stringify(projection));
+  if(projection.active!=="true"||projection.font<21||projection.overflow||projection.figures.some(f=>f.scale<1.79||!f.contained))errors.push("P7_PROJECTION_METRICS:"+theme+":"+JSON.stringify(projection));
   await checkbox.uncheck();
  }
  return {theme,ui:result,errors};

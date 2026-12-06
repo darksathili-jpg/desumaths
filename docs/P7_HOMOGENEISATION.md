@@ -8,7 +8,7 @@ https://darksathili-jpg.github.io/desumaths/2nde/Equations/Equationsdegre1/Equat
 
 Le contrat est identifié dans le HTML et les CSS originaux de cette page : en-tête et navigation, fil d’Ariane et titre, feuille numérotée « À toi de jouer », « Vérifier ma réponse » avec une saisie et un retour réels lorsque c’est possible, « Comprendre la méthode », bouton de nouvel exercice et retours. La colonne des aides reste à droite sur ordinateur, puis sous l’énoncé sur mobile. Les tableaux et figures disposent de toute la largeur ; leurs aides suivent, sans supprimer les objets graphiques.
 
-Les styles de la référence et les variables de StylesIndex sont réutilisés. p7.css normalise les anciennes enveloppes ; pedagogy.js déplace les nœuds historiques réels vers les emplacements communs. Le contenu mathématique n’est ni sérialisé ni réécrit, et les écouteurs/canvas sont conservés. Les anciennes enveloppes restent cachées pour compatibilité. Les instructions et conseils présents dans la feuille sont conservés. La page pilote garde son validateur exact existant.
+Les styles de la référence et les variables de StylesIndex sont réutilisés. p7.css normalise les anciennes enveloppes ; pedagogy.js déplace les nœuds historiques réels vers les emplacements communs. Le contenu mathématique n’est ni sérialisé ni réécrit, et les écouteurs/canvas sont conservés. Un observateur partagé conserve les sources TeX courantes avant composition MathJax ; un résultat vide ne réutilise jamais l’attendu précédent. Les anciennes enveloppes restent cachées pour compatibilité. Les instructions et conseils présents dans la feuille sont conservés. La page pilote garde son validateur exact existant.
 
 ## Audit et besoins de validation
 
@@ -31,7 +31,7 @@ Cette comparaison vérifie l’équivalence au corrigé conservé, pas la validi
 
 ## Apparences et vidéoprojection
 
-Cahier, Clair et Sombre sont conservés et persistants. Les mathématiques historiques colorées restent sur fond clair dans les trois apparences. Le réglage Vidéoprojection est indépendant, persistant et accessible au clavier : texte agrandi, feuille sans lignage, contraste des commandes et largeur adaptés. Les tests mesurent le contraste des titres, libellés, aides et boutons, la taille du texte et l’absence de débordement à deux largeurs, dans les trois apparences.
+Cahier, Clair et Sombre sont conservés et persistants. Les mathématiques historiques colorées restent sur fond clair dans les trois apparences. Le réglage Vidéoprojection est indépendant, persistant et accessible au clavier : texte agrandi, feuille sans lignage, contraste des commandes et largeur adaptés. Les canvas sont agrandis à 180 % de leur largeur intrinsèque dans une région défilante accessible au clavier ; leurs pixels sources restent inchangés. Les tests mesurent le contraste des titres, libellés, aides et boutons, la taille du texte et l’absence de débordement à deux largeurs, dans les trois apparences.
 
 Les mesures et captures n’attestent pas le rendu optique d’un projecteur physique, ni une conformité accessibilité exhaustive.
 

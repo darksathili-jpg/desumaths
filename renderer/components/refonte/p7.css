@@ -64,3 +64,7 @@ body.p7-app[data-p7-route="2nde/Equations/Equationsdegre1/Equationsdegre1.html"]
 
 body.p7-app{background-image:repeating-linear-gradient(to bottom,transparent 0 27px,var(--grille) 27px 28px),repeating-linear-gradient(to right,transparent 0 27px,var(--grille) 27px 28px)!important}
 html[data-theme="clair"] body.p7-app,html[data-theme="sombre"] body.p7-app{background-image:none!important}
+
+.p7-figure-region{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.p7-figure-region canvas{display:block;max-width:100%;height:auto}
+html[data-projection="true"] body.p7-app .p7-figure-region canvas{width:calc(var(--figure-width)*1.8);max-width:none;height:auto}

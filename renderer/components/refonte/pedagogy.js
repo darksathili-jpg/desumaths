@@ -117,6 +117,12 @@
   document.querySelectorAll("body > .dm-shell,body > .exercice-layout").forEach(n=>{if(n!==main&&!n.contains(main)){n.hidden=true;n.classList.add("p7-historical-shell");}});
   if(!document.querySelector(".marge-rouge")){const margin=el("div","marge-rouge");margin.setAttribute("aria-hidden","true");document.body.prepend(margin);}
   if(!document.querySelector(".pied-de-page"))document.body.append(el("footer","pied-de-page","Desum@ths — le cahier de maths interactif"));
+  for(const canvas of main.querySelectorAll("canvas")){
+    const region=el("div","p7-figure-region");
+    region.tabIndex=0;region.setAttribute("role","region");region.setAttribute("aria-label","Figure à parcourir");
+    region.style.setProperty("--figure-width",canvas.width+"px");
+    canvas.before(region);region.append(canvas);
+  }
   document.body.dataset.p7Ready="true";
   window.DesumathsPedagogy={inspect:()=>({...state}),mathSources};
   if(!answerPanel)return;
