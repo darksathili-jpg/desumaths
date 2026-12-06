@@ -25,7 +25,7 @@ function inventory() {
     .split("\0").filter(Boolean).sort();
   const tracked = new Set(files.map(p => p.slice("renderer/".length)));
   const report = {schema: 1, engine: VERSION, sourceCommit: git("rev-parse", "HEAD"),
-    sourceTree: git("rev-parse", "HEAD:renderer"), automaticAcceptance: false,
+    sourceTree: git("rev-parse", "HEAD:renderer"), sourceWorktreeStatus: git("status", "--porcelain", "--", "renderer"), automaticAcceptance: false,
     visualReview: "NON_TESTE", pages: [], resources: []};
   const outputs = new Map();
   for (const file of files) {
@@ -57,6 +57,7 @@ function inventory() {
       const missing = row.references.filter(r => r.exists === false);
       row.anomalies.push(...missing.map(r => ({code: "MISSING_STATIC_REFERENCE", value: r.value})));
       row.changed = result.changed;
+      row.dependencyChanges = result.dependencyChanges || [];
       row.edits = result.edits;
       row.outputSha256 = hash(Buffer.from(result.html));
       if (transform(result.html, route).html !== result.html) throw new Error("IDEMPOTENCE_FAILURE");

@@ -31,3 +31,6 @@ html[data-theme="sombre"] .dm-sub{color:#bfc9dc}
 @media(max-width:900px){.dm-refonte .refonte-enonce,.dm-refonte .refonte-solution{grid-column:1;grid-row:auto}}
 @media(max-width:520px){.refonte-theme{font-size:.85rem}.dm-refonte .exercice-layout{padding:20px 12px 48px}}
 @media(prefers-reduced-motion:reduce){.dm-refonte *,.dm-refonte *::before,.dm-refonte *::after{animation:none!important;transition:none!important}}
+
+.dm-refonte .refonte-table .refonte-enonce{grid-column:1/-1}
+html[data-theme="sombre"] :is(.g4-card,.g41-activity,.panneau){--papier:#faf6ee;--craie:#fffdf8;--encre:#16223e;--encre-douce:#4b5776;--rouge:#cf2b3f;color:#16223e}

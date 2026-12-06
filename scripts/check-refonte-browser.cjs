@@ -67,11 +67,11 @@ async function inspect(browser, base, row, width, seed) {
     try { localStorage.removeItem("desumaths.apparence"); } catch {}
   }, seed);
   const page = await context.newPage();
-  const record = {route: row.route, family: row.family, width, seed, errors:[], baselineErrors:[], newErrors:[], failedRequests:[], evidence:[], themes:[], state:"NON_TESTE"};
+  const record = {route: row.route, family: row.family, width, seed, errors:[], baselineErrors:[], baselineFailedRequests:[], newErrors:[], failedRequests:[], evidence:[], themes:[], state:"NON_TESTE"};
   let currentErrors = record.baselineErrors;
   page.on("pageerror", e => currentErrors.push(e.message));
   page.on("console", message => { if (message.type() === "error") currentErrors.push(message.text()); });
-  page.on("requestfailed", request => record.failedRequests.push({url:request.url(), error:request.failure()?.errorText}));
+  page.on("requestfailed", request => (request.url().includes("/renderer/") ? record.baselineFailedRequests : record.failedRequests).push({url:request.url(), error:request.failure()?.errorText}));
   const route = row.route.split("/").map(encodeURIComponent).join("/");
   async function visit(prefix) {
     await page.goto(base + prefix + route, {waitUntil:"domcontentloaded",timeout:30000});
@@ -123,7 +123,7 @@ async function inspect(browser, base, row, width, seed) {
     await page.screenshot({path:path.join(out,hash(row.route)+"-"+width+"-"+seed+"-failure.jpg"),fullPage:true,type:"jpeg",quality:55}).catch(() => {});
   } finally { await context.close(); }
   fs.writeFileSync(path.join(out,hash(row.route)+"-"+width+"-"+seed+".json"), JSON.stringify(record,null,2)+"\n");
-  console.log(JSON.stringify({route:record.route,width,seed,state:record.state,newErrors:record.newErrors}));
+  console.log(JSON.stringify({route:record.route,width,seed,state:record.state,newErrors:record.newErrors,errors:record.errors,baselineErrors:record.baselineErrors,failedRequests:record.failedRequests}));
   return record;
 }
 (async () => {

@@ -17,7 +17,13 @@
     button.setAttribute("aria-controls", target.id);
     button.setAttribute("aria-expanded", String(visible));
   }
-  const header = document.querySelector(".entete,.dm-nav,.dm-vintage-header");
+  let header = document.querySelector(".entete,.dm-nav,.dm-vintage-header");
+  if (!header) {
+    header = document.createElement("header"); header.className = "entete";
+    const brand = document.createElement("a"); brand.className = "marque";
+    brand.href = new URL("../../index.html", document.currentScript.src).href;
+    brand.textContent = "Desum@ths"; header.append(brand); document.body.prepend(header);
+  }
   if (header && !header.querySelector(".refonte-theme")) {
     const label = document.createElement("label");
     label.className = "refonte-theme";

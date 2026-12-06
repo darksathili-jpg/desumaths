@@ -62,3 +62,14 @@ test("simulation writes nothing and unsafe output paths are rejected", () => {
   for (const target of [".", "renderer", "dist", "../outside", "dist/../renderer"])
     assert.throws(() => destination(target), /OUTPUT_MUST_BE/);
 });
+
+test("dependency repairs preserve generators and remain exactly reversible", () => {
+  const historical = fixture.replace("</head>",
+    '<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script><script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js"></script></head>');
+  const migrated = transform(historical, "a.html");
+  assert.equal(restore(migrated.html, migrated.edits), historical);
+  assert.deepEqual(migrated.dependencyChanges.map(c => c.kind), ["obsolete-polyfill", "mathjax-loading-order"]);
+  assert.ok(!migrated.html.includes('<script async src="https://cdnjs.cloudflare.com'));
+  assert.ok(!analyze(migrated.html, "a").scripts.some(s => s.includes("polyfill.io")));
+  assert.throws(() => transform(fixture.replace("</head>", '<link data-refonte="unknown"></head>'), "a.html"), /OTHER_MIGRATION_VERSION/);
+});
