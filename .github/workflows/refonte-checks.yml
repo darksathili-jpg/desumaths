@@ -46,7 +46,7 @@ jobs:
             dist/web/Serveur Latex/latex-preview.MIT.LICENSE.txt
             dist/web/texlive
             dist/web/vendor/tikzjax
-          key: desumaths-web-engines-v2-f80f84659c9476e41ef7212f6d753e10f6bd4af5-20412fc9324a80416063fa9c9d2924df60179baa
+          key: desumaths-web-engines-v3-f80f84659c9476e41ef7212f6d753e10f6bd4af5-20412fc9324a80416063fa9c9d2924df60179baa
       - name: Installer les distributions épinglées si le cache est absent
         if: steps.cached-tex.outputs.cache-hit != 'true'
         run: |
@@ -78,6 +78,14 @@ jobs:
         env:
           NODE_PATH: /tmp/desumaths-refonte-playwright/node_modules
         run: node scripts/check-refonte-browser.cjs --all
+      - name: Vérifier les vrais moteurs PDF et TikZ avec les contrôles existants
+        if: success()
+        env:
+          NODE_PATH: /tmp/desumaths-refonte-playwright/node_modules
+        run: node scripts/check-refonte-engines.cjs
+      - name: Produire le manifeste final par page
+        if: always()
+        run: node scripts/refonte/report.cjs
       - name: Conserver les preuves sans publier
         if: always()
         uses: actions/upload-artifact@v4

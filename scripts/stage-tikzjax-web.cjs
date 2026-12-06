@@ -30,6 +30,22 @@ for (const file of ['tikzjax.js','run-tex.js','core.dump.gz','tex.wasm.gz','font
 for (const dir of ['fonts','tex_files']) {
   fs.cpSync(path.join(from,dir),path.join(dest,dir),{recursive:true,force:true});
 }
+// Runtime adaptation for current browsers, without changing any TeX source.
+const runtimePath = path.join(dest, 'tikzjax.js');
+const upstreamRuntime = fs.readFileSync(runtimePath, 'utf8');
+const oldCleanup = 'window.addEventListener("unload",Z)';
+const newCleanup = 'window.addEventListener("pagehide",e=>{e.persisted||Z()})';
+if (upstreamRuntime.split(oldCleanup).length !== 2) throw Error('Unexpected TikZJax cleanup hook');
+const patchedRuntime = '/* Modified by Desumaths on 2026-12-06: use pagehide cleanup; retain workers for persisted pages. */\n'
+  + upstreamRuntime.replace(oldCleanup, newCleanup);
+fs.writeFileSync(runtimePath, patchedRuntime, 'utf8');
+fs.writeFileSync(path.join(dest, 'DESUMATHS_PATCHES.txt'),
+  '2026-12-06: replace the unload cleanup hook by pagehide; skip worker termination for persisted pages. TeX inputs and drawing algorithms are unchanged.\n');
+const runtimeAdaptation = {
+  file: 'tikzjax.js', reason: 'Current browser lifecycle compatibility',
+  upstreamSha256: crypto.createHash('sha256').update(upstreamRuntime).digest('hex'),
+  outputSha256: crypto.createHash('sha256').update(patchedRuntime).digest('hex')
+};
 const files = [];
 for (const dir of ['fonts','tex_files']) {
   for (const entry of fs.readdirSync(path.join(dest,dir),{recursive:true,withFileTypes:true})) {
@@ -44,6 +60,7 @@ const manifest = {
   project: 'Desumaths G4 - TikZJax pilote',
   source: 'https://github.com/darksathili-jpg/latex_tikz',
   sourceRevision: revision,
+  runtimeAdaptations: [runtimeAdaptation],
   coreDumpBytes: dump,
   workerBytes: engine,
   packageAndFontCount: files.length,

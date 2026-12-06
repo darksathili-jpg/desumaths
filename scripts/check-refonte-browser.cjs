@@ -18,17 +18,7 @@ for (const row of changed) {
   groups.get(key).push(row);
 }
 const rows = all ? changed : [...groups.values()].map(group => group[0]);
-const mime = {".html":"text/html; charset=utf-8", ".css":"text/css", ".js":"text/javascript", ".json":"application/json", ".svg":"image/svg+xml", ".jpg":"image/jpeg", ".png":"image/png", ".avif":"image/avif", ".wasm":"application/wasm", ".woff2":"font/woff2", ".pdf":"application/pdf"};
-const server = http.createServer((request, response) => {
-  try {
-    const decoded = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-    const file = path.resolve(ROOT, "." + decoded);
-    const relative = path.relative(ROOT, file);
-    if (relative.startsWith("..") || path.isAbsolute(relative) || !fs.statSync(file).isFile()) throw new Error("not found");
-    response.writeHead(200, {"Content-Type": mime[path.extname(file)] || "application/octet-stream"});
-    fs.createReadStream(file).pipe(response);
-  } catch { response.writeHead(404); response.end("Not found"); }
-});
+const server = require("./refonte/server.cjs").createServer(ROOT);
 async function snapshot(page) {
   return page.evaluate(() => {
     const regions = {};
@@ -91,7 +81,7 @@ async function inspect(browser, base, row, width, seed) {
     return {initial, revealed: await snapshot(page)};
   }
   try {
-    const baseline = await visit("/renderer/");
+    const baseline = await visit("/dist/refonte-source/");
     currentErrors = record.errors; phase = "migrated";
     const migrated = await visit("/dist/web/");
     if (JSON.stringify(baseline) !== JSON.stringify(migrated))
