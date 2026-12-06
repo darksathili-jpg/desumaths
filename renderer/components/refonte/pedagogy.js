@@ -18,7 +18,9 @@
     const result=[];
     node.querySelectorAll('script[type^="math/tex"]').forEach(n=>result.push(n.textContent));
     const math=window.MathJax;
-    if(math?.startup?.document?.math)for(const item of math.startup.document.math)
+    if(typeof math?.startup?.document?.getMathItemsWithin==="function")
+      result.push(...math.startup.document.getMathItemsWithin([node]).map(item=>item.math));
+    else if(math?.startup?.document?.math)for(const item of math.startup.document.math)
       if(node.contains(item.typesetRoot))result.push(item.math);
     if(result.length)return [...new Set(result)];
     const copy=node.cloneNode(true);

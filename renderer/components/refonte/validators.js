@@ -54,14 +54,14 @@
       else {const v=core.parseReponse(t||"");if(!v)fail();p=[v];}
       depth--;return p;
     };
-    const power=()=>{let p=atom();if(ts[i]==="^"){i++;const exponent=ts[i++];if(!/^[0-8]$/.test(exponent||""))fail();let result=[R(1n)];for(let n=0;n<Number(exponent);n++)result=times(result,p);p=result;}return p;};
+    const power=()=>{let p=atom();if(ts[i]==="^"){i++;const exponent=ts[i++];if(!/^[0-8]$/.test(exponent||"")||exponent==="0"&&p.every(v=>v.num===0n))fail();let result=[R(1n)];for(let n=0;n<Number(exponent);n++)result=times(result,p);p=result;}return p;};
     const unary=()=>{if(ts[i]==="+"||ts[i]==="-"){const t=ts[i++],p=unary();return t==="-"?p.map(neg):p;}return power();};
     const product=()=>{
       let p=unary();
       while(i<ts.length){
         const t=ts[i];
         if(t==="*"||t==="/"){i++;const q=unary();if(t==="/"){if(q.length!==1||q[0].num===0n)fail();p=p.map(v=>mul(v,R(q[0].den,q[0].num)));}else p=times(p,q);}
-        else if(t==="x"||t==="("||/^\d|^\./.test(t)){p=times(p,unary());}
+        else if(t==="x"||t==="("){p=times(p,unary());}
         else break;
       }return p;
     };
@@ -157,7 +157,7 @@
     if(kind==="finite-set"||kind==="intervals"){
       if(!/^S\s*=/.test(s))return null;
     }else if(kind==="tuple"){
-      if(!/^[A-Z]\s*\(/.test(s))return null;
+      if(!/^(?:[A-Z]\s*=?\s*)?\(/.test(s))return null;
     }else {
       // Only a single explicit result, never a question number or a derivation.
       const assignments=s.split("=");

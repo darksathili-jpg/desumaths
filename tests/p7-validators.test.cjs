@@ -27,6 +27,7 @@ test("P7 polynomial equivalence is exact, with requested developed or factored f
 });
 test("P7 tuples preserve coordinate order and intervals preserve open endpoints",()=>{
  const e=v.expected("tuple",["S(-1,5;-50)"]);
+ assert.equal(v.check("tuple","(-3/2;-50)",v.expected("tuple",["S = (-1,5;-50)"])).status,"correct");
  assert.equal(v.check("tuple","(-3/2;-50)",e).status,"correct");
  assert.equal(v.check("tuple","(-50;-3/2)",e).status,"incorrect");
  const interval=v.expected("intervals",["S=]-\\infty;2]\\cup[2;3["]);
@@ -40,7 +41,7 @@ test("P7 never infers an answer from partial, multiple or unsupported mathematic
  assert.equal(v.check("scalar","1",null).status,"unavailable");
 });
 test("P7 input parser rejects execution, nonconstant division, huge powers and zero denominators",()=>{
- for(const raw of ["<img src=x onerror=alert(1)>","alert(1)","1/0","x/x","x^999","NaN","Infinity","1e4","{1}","(".repeat(80)+"1"+")".repeat(80)])
+ for(const raw of ["<img src=x onerror=alert(1)>","alert(1)","1/0","0^0","(x-x)^0","1,2,3","2.3.4","x2","x/x","x^999","NaN","Infinity","1e4","{1}","(".repeat(80)+"1"+")".repeat(80)])
   assert.equal(v.canonical("polynomial",raw),null,raw);
 });
 test("P7 every exact validator can serialize a valid answer for property checks",()=>{

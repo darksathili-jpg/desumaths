@@ -29,7 +29,9 @@ async function snapshot(page) {
       const clone = node.cloneNode(true);
       const tex = [...node.querySelectorAll('script[type^="math/tex"]')].map(e => e.textContent);
       const math = window.MathJax;
-      if (math?.startup?.document?.math) {
+      if(typeof math?.startup?.document?.getMathItemsWithin==="function"){
+        tex.push(...math.startup.document.getMathItemsWithin([node]).map(item=>item.math));
+      }else if (math?.startup?.document?.math) {
         for (const item of math.startup.document.math)
           if (node.contains(item.typesetRoot)) tex.push(item.math);
       }
