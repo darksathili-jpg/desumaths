@@ -1,0 +1,44 @@
+"use strict";
+(function () {
+  const valid = ["cahier", "clair", "sombre"];
+  let preferred = "cahier";
+  try { const saved = localStorage.getItem("desumaths.apparence"); if (valid.includes(saved)) preferred = saved; } catch {}
+  document.documentElement.dataset.theme = preferred;
+  function typeset(target) {
+    const math = window.MathJax;
+    if (math?.Hub?.Queue) math.Hub.Queue(["Typeset", math.Hub, target || document.body]);
+    else if (math?.typesetPromise) {
+      Promise.resolve(math.startup?.promise).then(() => math.typesetPromise([target || document.body]))
+        .catch(error => console.warn("Desumaths MathJax:", error.message));
+    }
+  }
+  function sync(button, target) {
+    const visible = !target.hidden && getComputedStyle(target).display !== "none" && getComputedStyle(target).visibility !== "hidden";
+    button.setAttribute("aria-controls", target.id);
+    button.setAttribute("aria-expanded", String(visible));
+  }
+  const header = document.querySelector(".entete,.dm-nav,.dm-vintage-header");
+  if (header && !header.querySelector(".refonte-theme")) {
+    const label = document.createElement("label");
+    label.className = "refonte-theme";
+    label.append(document.createTextNode("Apparence "));
+    const select = document.createElement("select");
+    for (const [value, text] of [["cahier", "Cahier"], ["clair", "Clair"], ["sombre", "Sombre"]]) {
+      const option = document.createElement("option"); option.value = value; option.textContent = text; select.append(option);
+    }
+    select.value = preferred;
+    select.addEventListener("change", () => {
+      document.documentElement.dataset.theme = select.value;
+      try { localStorage.setItem("desumaths.apparence", select.value); } catch {}
+    });
+    label.append(select); header.append(label);
+  }
+  for (const [buttonId, targetId] of [["solutions", "solution"], ["correction", "correctiond"]]) {
+    const button = document.getElementById(buttonId), target = document.getElementById(targetId);
+    if (!button || !target) continue;
+    sync(button, target);
+    button.addEventListener("click", () => requestAnimationFrame(() => { sync(button, target); typeset(target); }));
+  }
+  if (document.readyState === "complete") typeset();
+  else window.addEventListener("load", () => typeset(), {once: true});
+}());

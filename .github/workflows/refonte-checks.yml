@@ -13,7 +13,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,6 +35,17 @@ jobs:
         run: |
           npm run build:web
           npm run check:web
+      - name: Installer le contrôle navigateur déjà utilisé par le dépôt
+        run: npm install --prefix /tmp/desumaths-refonte-playwright --no-save --no-audit --no-fund playwright@1.56.1
+      - name: Échantillons de chaque structure dans Chromium
+        env:
+          NODE_PATH: /tmp/desumaths-refonte-playwright/node_modules
+        run: node scripts/check-refonte-browser.cjs
+      - name: Lots indépendants dans Chromium
+        if: success()
+        env:
+          NODE_PATH: /tmp/desumaths-refonte-playwright/node_modules
+        run: node scripts/check-refonte-browser.cjs --all
       - name: Conserver les preuves sans publier
         if: always()
         uses: actions/upload-artifact@v4

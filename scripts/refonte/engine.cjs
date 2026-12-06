@@ -82,40 +82,89 @@ function analyze(html, route) {
 function escapeHtml(text) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
+function elementEnd(tags, token) {
+  let depth = 0;
+  for (const t of tags.filter(t => t.start >= token.start)) {
+    if (t.name !== token.name) continue;
+    depth += t.closing ? -1 : 1;
+    if (depth === 0) return t.end;
+  }
+  throw new Error("UNBALANCED_ELEMENT:" + token.name);
+}
 function transform(html, route) {
   if (!route || route.startsWith("/") || route.split("/").some(p => !p || p === "." || p === "..") || route.includes("\\"))
     throw new Error("INVALID_ROUTE");
   const before = analyze(html, route);
-  if (before.family !== "legacy") return {html, family: before.family, changed: false, edits: []};
+  if (before.tags.some(t => t.attrs["data-refonte"] === VERSION))
+    return {html, family: before.family, changed: false, edits: []};
+  if (["custom", "legacy-styled"].includes(before.family))
+    return {html, family: before.family, changed: false, edits: []};
   const body = before.tags.find(t => t.name === "body" && !t.closing);
-  if (Object.keys(body.attrs).length) throw new Error("BODY_ATTRIBUTES_REQUIRE_REVIEW");
-  if (before.tags.some(t => t.name === "style" && !t.closing)) throw new Error("INLINE_STYLE_REQUIRE_REVIEW");
+  const endBody = before.tags.find(t => t.name === "body" && t.closing);
   const prefix = "../".repeat(route.split("/").length - 1);
-  const titleStart = before.tags.find(t => t.name === "title" && !t.closing);
-  const titleEnd = before.tags.find(t => t.name === "title" && t.closing);
-  if (!titleStart || !titleEnd) throw new Error("MISSING_TITLE");
-  const title = html.slice(titleStart.end, titleEnd.start);
+  const edits = [];
+  function add(start, end, replacement) {
+    const existing = edits.find(e => e.start === start && e.end === end);
+    if (existing && start === end) existing.replacement += replacement;
+    else edits.push({start, end, old: html.slice(start, end), replacement});
+  }
+  if (before.family === "legacy") {
+    if (Object.keys(body.attrs).length) throw new Error("BODY_ATTRIBUTES_REQUIRE_REVIEW");
+    // Only the small historical table rules have a known non-layout scope.
+    for (const style of before.tags.filter(t => t.name === "style" && !t.closing)) {
+      const close = before.tags.find(t => t.name === "style" && t.closing && t.start >= style.end);
+      if (!/^\s*table,th,td\s*\{[^{}]*\}\s*$/.test(html.slice(style.end, close.start)))
+        throw new Error("INLINE_STYLE_REQUIRE_REVIEW");
+    }
+    const titleStart = before.tags.find(t => t.name === "title" && !t.closing);
+    const titleEnd = before.tags.find(t => t.name === "title" && t.closing);
+    if (!titleStart || !titleEnd) throw new Error("MISSING_TITLE");
+    const title = html.slice(titleStart.end, titleEnd.start).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    add(body.start, body.end, '<body class="dm-vintage dm-refonte">\n' +
+      '<a class="dm-vintage-skip" href="#enonces">Aller directement à l’exercice</a>\n' +
+      '<header class="entete"><a class="marque" href="' + prefix + 'index.html">Desum<span class="marque-accent">@</span>ths</a></header>\n' +
+      '<main class="exercice-layout refonte-legacy"><header class="exercice-intro"><h1>' + title + '</h1></header><div class="exercice-colonnes">\n');
+    const byId = id => before.tags.find(t => t.attrs.id === id);
+    const statement = byId("enonces"), solution = byId("solutions"), answer = byId("solution"),
+      correction = byId("correction"), detail = byId("correctiond");
+    if (statement.name !== "div" || solution.name !== "button" || answer.name !== "div" ||
+        correction.name !== "button" || detail.name !== "div") throw new Error("UNSUPPORTED_CONTROL_STRUCTURE");
+    if (!(elementEnd(before.tags, statement) <= solution.start &&
+          elementEnd(before.tags, solution) <= answer.start &&
+          elementEnd(before.tags, answer) <= correction.start &&
+          elementEnd(before.tags, correction) <= detail.start)) throw new Error("UNEXPECTED_CONTROL_ORDER");
+    for (const [first, last, classes, heading] of [
+      [statement, statement, "exercice-feuille refonte-enonce", "Énoncé"],
+      [solution, answer, "panneau-reponse refonte-solution", "Solution"],
+      [correction, detail, "panneau-reponse refonte-correction", "Correction détaillée"]]) {
+      // A section cannot span a closing container inherited from the source.
+      if (first !== last && before.tags.some(t => t.closing && t.name === "div" &&
+          t.start >= elementEnd(before.tags, first) && t.end <= last.start))
+        throw new Error("CROSS_CONTAINER_CONTROL");
+      add(first.start, first.start, '<section class="' + classes + '"><h2>' + heading + '</h2>\n');
+      add(elementEnd(before.tags, last), elementEnd(before.tags, last), "\n</section>");
+    }
+    add(endBody.start, endBody.start, "\n</div></main>\n");
+  }
   const endHead = before.tags.find(t => t.name === "head" && t.closing);
   const viewport = before.tags.some(t => t.name === "meta" && (t.attrs.name || "").toLowerCase() === "viewport") ? "" :
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n';
-  const edits = [
-    {start: endHead.start, end: endHead.start, old: "",
-      replacement: viewport + '<link rel="stylesheet" data-refonte="' + VERSION + '" href="' + prefix + 'StylesLegacy.css">\n'},
-    {start: body.start, end: body.end, old: body.raw,
-      replacement: '<body class="dm-vintage" data-refonte="' + VERSION + '">\n' +
-        '<a class="dm-vintage-skip" href="#enonces">Aller directement à l’exercice</a>\n' +
-        '<header class="dm-vintage-header"><a class="dm-vintage-brand" href="' + prefix +
-        'index.html">Desum<span>@</span>ths</a><div class="dm-vintage-heading"><h1>' +
-        // Title markup is raw text in HTML. Retain its entities, escape tag delimiters.
-        title.replace(/</g, "&lt;").replace(/>/g, "&gt;") + '</h1></div></header>\n'}
-  ];
+  const baseCss = before.family === "legacy" ?
+    '<link rel="stylesheet" href="' + prefix + 'StylesIndex.css">\n' +
+    '<link rel="stylesheet" href="' + prefix + 'StylesLegacy.css">\n' +
+    '<link rel="stylesheet" href="' + prefix + '2nde/Equations/Equationsdegre1/Styleexos-desumaths.css">\n' +
+    '<link rel="stylesheet" href="' + prefix + '2nde/Equations/Equations produits/Styleexos-r14.css">\n' : "";
+  add(endHead.start, endHead.start, viewport + baseCss +
+    '<link rel="stylesheet" data-refonte="' + VERSION + '" href="' + prefix + 'components/refonte/refonte.css">\n' +
+    '<script defer src="' + prefix + 'components/refonte/runtime.js"></script>\n');
   let output = html;
   for (const edit of [...edits].sort((a, b) => b.start - a.start))
     output = output.slice(0, edit.start) + edit.replacement + output.slice(edit.end);
   const after = analyze(output, route);
+  const retainedScripts = after.scripts.filter(s => !s.includes('src="' + prefix + 'components/refonte/runtime.js"'));
   if (JSON.stringify(before.ids) !== JSON.stringify(after.ids) ||
-      JSON.stringify(before.scripts) !== JSON.stringify(after.scripts)) throw new Error("PRESERVATION_FAILURE");
-  return {html: output, family: before.family, changed: true, edits};
+      JSON.stringify(before.scripts) !== JSON.stringify(retainedScripts)) throw new Error("PRESERVATION_FAILURE");
+  return {html: output, family: before.family, changed: output !== html, edits};
 }
 function restore(html, edits) {
   for (const edit of [...edits].sort((a, b) => a.start - b.start)) {

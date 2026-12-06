@@ -1,0 +1,163 @@
+"use strict";
+const fs = require("node:fs"), path = require("node:path"), http = require("node:http");
+const crypto = require("node:crypto");
+const {chromium} = require("playwright");
+const {analyze} = require("./refonte/engine.cjs");
+const ROOT = path.resolve(__dirname, ".."), output = path.join(ROOT, "dist/refonte-ci");
+const manifest = JSON.parse(fs.readFileSync(path.join(output, "refonte-manifest.json"), "utf8"));
+const all = process.argv.includes("--all");
+const out = path.join(ROOT, "artifacts/refonte", all ? "batch" : "samples");
+fs.mkdirSync(out, {recursive: true});
+const hash = text => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+const changed = manifest.pages.filter(row => row.changed);
+const groups = new Map();
+for (const row of changed) {
+  const info = analyze(fs.readFileSync(path.join(ROOT, "renderer", row.route), "utf8"), row.route);
+  const key = JSON.stringify([info.family, info.ids, info.graphics, info.tags.filter(t => !t.closing).map(t => t.name)]);
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key).push(row);
+}
+const rows = all ? changed : [...groups.values()].map(group => group[0]);
+const mime = {".html":"text/html; charset=utf-8", ".css":"text/css", ".js":"text/javascript", ".json":"application/json", ".svg":"image/svg+xml", ".jpg":"image/jpeg", ".png":"image/png", ".avif":"image/avif", ".wasm":"application/wasm", ".woff2":"font/woff2", ".pdf":"application/pdf"};
+const server = http.createServer((request, response) => {
+  try {
+    const decoded = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    const file = path.resolve(ROOT, "." + decoded);
+    const relative = path.relative(ROOT, file);
+    if (relative.startsWith("..") || path.isAbsolute(relative) || !fs.statSync(file).isFile()) throw new Error("not found");
+    response.writeHead(200, {"Content-Type": mime[path.extname(file)] || "application/octet-stream"});
+    fs.createReadStream(file).pipe(response);
+  } catch { response.writeHead(404); response.end("Not found"); }
+});
+async function snapshot(page) {
+  return page.evaluate(() => {
+    const regions = {};
+    for (const id of ["enonce", "enonce2", "solution", "correctiond", "titre-menu", "themes", "sections"]) {
+      const node = document.getElementById(id);
+      if (!node) continue;
+      const clone = node.cloneNode(true);
+      const tex = [...node.querySelectorAll('script[type^="math/tex"]')].map(e => e.textContent);
+      const math = window.MathJax;
+      if (math?.startup?.document?.math) {
+        for (const item of math.startup.document.math)
+          if (node.contains(item.typesetRoot)) tex.push(item.math);
+      }
+      clone.querySelectorAll('script,.MathJax,.MathJax_Display,mjx-container,.MJX_Assistive_MathML').forEach(e => e.remove());
+      regions[id] = {text: clone.textContent.replace(/\s+/g, " ").trim(), tex};
+    }
+    return regions;
+  });
+}
+async function settle(page) {
+  await page.waitForLoadState("load", {timeout: 20000}).catch(() => {});
+  await page.evaluate(async () => {
+    const math = window.MathJax;
+    const typeset = async () => {
+      if (math?.Hub?.Queue) await new Promise(resolve => math.Hub.Queue(["Typeset", math.Hub, document.body], resolve));
+      else if (math?.typesetPromise) { await math.startup?.promise; await math.typesetPromise(); }
+    };
+    await Promise.race([typeset(), new Promise(resolve => setTimeout(resolve, 12000))]);
+  });
+}
+async function inspect(browser, base, row, width, seed) {
+  const context = await browser.newContext({viewport:{width,height:900}, reducedMotion:"reduce"});
+  await context.addInitScript(seed => {
+    let state = seed >>> 0;
+    Math.random = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+    try { localStorage.removeItem("desumaths.apparence"); } catch {}
+  }, seed);
+  const page = await context.newPage();
+  const record = {route: row.route, family: row.family, width, seed, errors:[], baselineErrors:[], newErrors:[], failedRequests:[], evidence:[], themes:[], state:"NON_TESTE"};
+  let currentErrors = record.baselineErrors;
+  page.on("pageerror", e => currentErrors.push(e.message));
+  page.on("console", message => { if (message.type() === "error") currentErrors.push(message.text()); });
+  page.on("requestfailed", request => record.failedRequests.push({url:request.url(), error:request.failure()?.errorText}));
+  const route = row.route.split("/").map(encodeURIComponent).join("/");
+  async function visit(prefix) {
+    await page.goto(base + prefix + route, {waitUntil:"domcontentloaded",timeout:30000});
+    await settle(page);
+    const initial = await snapshot(page);
+    for (const id of ["solutions", "correction"]) {
+      const button = page.locator("#" + id);
+      if (await button.count() && await button.isVisible()) { await button.click(); await settle(page); }
+    }
+    return {initial, revealed: await snapshot(page)};
+  }
+  try {
+    const baseline = await visit("/renderer/");
+    currentErrors = record.errors;
+    const migrated = await visit("/dist/refonte-ci/");
+    if (JSON.stringify(baseline) !== JSON.stringify(migrated))
+      record.newErrors.push("SEEDED_CONTENT_DIFFERENCE");
+    record.contentEqual = JSON.stringify(baseline) === JSON.stringify(migrated);
+    record.newErrors.push(...record.errors.filter(e => !record.baselineErrors.includes(e)));
+    const mathRequired = /\\\\[a-zA-Z]|\$/.test(JSON.stringify(migrated)); // diagnostic only
+    record.mathRendered = await page.locator("mjx-container,.MathJax").count();
+    record.mathRequired = mathRequired;
+    const selector = page.locator(".refonte-theme select");
+    if (await selector.count() !== 1) record.newErrors.push("THEME_SELECTOR_MISSING");
+    else {
+      for (const theme of ["cahier", "clair", "sombre"]) {
+        await selector.selectOption(theme);
+        const metrics = await page.evaluate(() => ({
+          theme: document.documentElement.dataset.theme,
+          viewport: innerWidth, scroll: document.documentElement.scrollWidth,
+          columns: document.querySelector(".exercice-colonnes") ? getComputedStyle(document.querySelector(".exercice-colonnes")).gridTemplateColumns : null
+        }));
+        if (metrics.theme !== theme) record.newErrors.push("THEME_NOT_APPLIED:" + theme);
+        if (metrics.scroll > width + 2) record.newErrors.push("PAGE_OVERFLOW:" + theme + ":" + metrics.scroll);
+        const name = hash(row.route) + "-" + width + "-" + seed + "-" + theme + ".jpg";
+        await page.screenshot({path:path.join(out,name),fullPage:true,type:"jpeg",quality:55});
+        record.evidence.push(name); record.themes.push(metrics);
+      }
+      // A new document must restore the explicit preference.
+      await page.reload({waitUntil:"domcontentloaded"});
+      await settle(page);
+      // The initialization script deliberately isolates seeds and storage between documents;
+      // persistence is checked without this script in a separate context below.
+    }
+    record.state = record.newErrors.length ? "REGRESSION" :
+      (record.errors.length || record.failedRequests.length ? "EXCEPTION_DEPENDANCE_OU_SOURCE" : "CONTROLES_AUTOMATIQUES_OK");
+  } catch (error) {
+    record.state = "EXCEPTION_NAVIGATEUR"; record.newErrors.push(error.message);
+    await page.screenshot({path:path.join(out,hash(row.route)+"-"+width+"-"+seed+"-failure.jpg"),fullPage:true,type:"jpeg",quality:55}).catch(() => {});
+  } finally { await context.close(); }
+  fs.writeFileSync(path.join(out,hash(row.route)+"-"+width+"-"+seed+".json"), JSON.stringify(record,null,2)+"\n");
+  console.log(JSON.stringify({route:record.route,width,seed,state:record.state,newErrors:record.newErrors}));
+  return record;
+}
+(async () => {
+  await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+  const base = "http://127.0.0.1:" + server.address().port;
+  const browser = await chromium.launch({channel:"chrome",headless:true});
+  const records = [];
+  try {
+    const tasks = rows.flatMap(row => [390,1280].flatMap(width => (all ? [7919] : [7919,15838]).map(seed => ({row,width,seed}))));
+    let index = 0;
+    await Promise.all(Array.from({length:4},async () => {
+      while (index < tasks.length) { const task = tasks[index++]; records.push(await inspect(browser,base,task.row,task.width,task.seed)); }
+    }));
+    const context = await browser.newContext({viewport:{width:1280,height:900},reducedMotion:"reduce"});
+    const page = await context.newPage();
+    await page.goto(base+"/dist/refonte-ci/index.html",{waitUntil:"domcontentloaded"});
+    await settle(page);
+    await page.locator(".refonte-theme select").selectOption("sombre");
+    await page.reload({waitUntil:"domcontentloaded"});
+    if (await page.locator(".refonte-theme select").inputValue() !== "sombre") throw new Error("THEME_PERSISTENCE_FAILURE");
+    for (const [width,name] of [[1280,"desktop"],[390,"mobile"]]) {
+      await page.setViewportSize({width,height:700});
+      await page.goto(base+"/dist/refonte-ci/1ST/Derivees/Derivees.html",{waitUntil:"domcontentloaded"});
+      await settle(page); await page.locator("#correction").click(); await settle(page);
+      const bytes = await page.screenshot({path:path.join(out,"review-"+name+".jpg"),type:"jpeg",quality:35});
+      // Small real captures can be inspected through the job log without publishing a preview.
+      console.log("REFONTE_IMAGE_"+name.toUpperCase()+"="+bytes.toString("base64"));
+    }
+    await context.close();
+  } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
+  const summary = {automaticAcceptance:false,visualReview:"ATTENTE_INSPECTION",mode:all?"batch":"samples",structures:groups.size,
+    routes:rows.length,cases:records.length,regressions:records.filter(r=>r.newErrors.length).length,
+    inheritedExceptions:records.filter(r=>r.state==="EXCEPTION_DEPENDANCE_OU_SOURCE").length,records};
+  fs.writeFileSync(path.join(out,"report.json"),JSON.stringify(summary,null,2)+"\n");
+  console.log("REFONTE_BROWSER_SUMMARY="+JSON.stringify({...summary,records:undefined}));
+  if (summary.regressions) process.exitCode = 1;
+})().catch(error => { console.error(error.stack || error); process.exitCode=1; server.close(); });

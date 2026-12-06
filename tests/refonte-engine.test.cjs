@@ -21,7 +21,7 @@ test("migration is deterministic, idempotent and exactly reversible including Te
   assert.deepEqual(one, transform(fixture, "2nde/test/page.html"));
   assert.equal(transform(one.html, "2nde/test/page.html").html, one.html);
   assert.equal(restore(one.html, one.edits), fixture);
-  assert.deepEqual(analyze(one.html, "a").scripts, analyze(fixture, "a").scripts);
+  assert.deepEqual(analyze(one.html, "a").scripts.filter(s => !s.includes("components/refonte/runtime.js")), analyze(fixture, "a").scripts);
   assert.match(one.html, /href="\.\.\/\.\.\/StylesLegacy.css"/);
   assert.match(one.html, /<h1>Calcul &amp; signes<\/h1>/);
   assert.throws(() => restore(one.html.replace("dm-vintage-header", "changed"), one.edits), /RESTORE_CONFLICT/);
@@ -34,7 +34,9 @@ test("malformed, special and previously migrated structures fail closed", () => 
   for (const route of ["../a.html", "/a.html", "a\\b.html", "a//b.html"])
     assert.throws(() => transform(fixture, route), /INVALID_ROUTE/);
   const native = fixture.replace("<body>", '<body class="exercice-layout">');
-  assert.equal(transform(native, "a.html").html, native);
+  const themed = transform(native, "a.html");
+  assert.equal(restore(themed.html, themed.edits), native);
+  assert.ok(!themed.html.includes("refonte-legacy"));
 });
 test("every tracked page is inventoried and every transformed page preserves its complete source", () => {
   const {report, outputs} = inventory();

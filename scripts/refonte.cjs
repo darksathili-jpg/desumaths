@@ -41,8 +41,9 @@ function inventory() {
     try {
       const html = bytes.toString("utf8");
       if (!Buffer.from(html, "utf8").equals(bytes)) throw new Error("INVALID_UTF8");
-      const info = analyze(html, route), result = transform(html, route);
+      const info = analyze(html, route);
       row.family = info.family;
+      const result = transform(html, route);
       row.ids = info.ids;
       row.graphics = info.graphics;
       row.references = info.resources.map(resource => {
