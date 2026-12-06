@@ -50,6 +50,8 @@ async function settle(page) {
   });
 }
 async function screenshot(page, options) {
+  const figures=await page.locator("[data-tikz-example]").count();
+  if(figures)await page.waitForFunction(expected=>document.querySelectorAll(".g4-figure svg.tikzjax").length>=expected,figures,{timeout:170000});
   await page.waitForFunction(() => {
     const message=document.getElementById("MathJax_Message");
     return !message || getComputedStyle(message).display==="none" || !message.textContent.trim();
@@ -176,7 +178,7 @@ async function inspect(browser, base, row, width, seed) {
       (record.errors.length || record.failedRequests.length ? "EXCEPTION_DEPENDANCE_OU_SOURCE" : "CONTROLES_AUTOMATIQUES_OK");
   } catch (error) {
     record.state = "EXCEPTION_NAVIGATEUR"; record.newErrors.push(error.message);
-    await screenshot(page,{path:path.join(out,hash(row.route)+"-"+width+"-"+seed+"-failure.jpg"),fullPage:true,type:"jpeg",quality:55}).catch(() => {});
+    await page.screenshot({path:path.join(out,hash(row.route)+"-"+width+"-"+seed+"-failure.jpg"),fullPage:true,type:"jpeg",quality:55}).catch(() => {});
   } finally { await context.close(); }
   fs.writeFileSync(path.join(out,hash(row.route)+"-"+width+"-"+seed+".json"), JSON.stringify(record,null,2)+"\n");
   console.log(JSON.stringify({route:record.route,width,seed,state:record.state,newErrors:record.newErrors,errors:record.errors,baselineErrors:record.baselineErrors,failedRequests:record.failedRequests}));
