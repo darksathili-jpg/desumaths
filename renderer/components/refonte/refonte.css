@@ -1,0 +1,55 @@
+/* Additive layout: the mathematical DOM and all generator sources are retained. */
+:root{color-scheme:light}
+html[data-theme="clair"]{--papier:#f4f6fa;--grille:#d3d9e3;--encre:#16223e;--encre-douce:#45516d;--craie:#fff;--jaune-note:#fff2c6}
+html[data-theme="sombre"]{color-scheme:dark;--papier:#151c2b;--grille:#3b465b;--encre:#edf1fa;--encre-douce:#bfc9dc;--rouge:#ff7f91;--craie:#232d40;--jaune-note:#3b3540}
+.refonte-theme{display:inline-flex;align-items:center;gap:8px;font:500 .9rem/1.4 var(--police-texte,"Segoe UI",sans-serif);color:var(--encre,#16223e)}
+.refonte-theme select{min-height:44px;max-width:100%;padding:8px;border:1px solid var(--grille,#ccd1db);border-radius:8px;background:var(--craie,#fff);color:var(--encre,#16223e);font:inherit}
+.refonte-theme select:focus-visible{outline:3px solid var(--rouge,#cf2b3f);outline-offset:3px}
+body.dm-vintage.dm-refonte{padding:0;background-color:var(--papier);color:var(--encre);font-family:var(--police-texte)}
+.dm-refonte .refonte-legacy .container-fluid{display:contents}
+.dm-refonte .refonte-enonce{grid-column:1}
+.dm-refonte .refonte-solution{grid-column:2}
+.dm-refonte .refonte-correction{grid-column:1/-1}
+.dm-refonte .refonte-legacy .exercice-colonnes>:is(a,button){grid-column:1/-1;justify-self:start}
+.dm-refonte .refonte-legacy .container-fluid>:is(a,button){grid-column:1/-1;justify-self:start}
+.dm-refonte .refonte-legacy .exercice-colonnes>div:empty,.dm-refonte .refonte-legacy .container-fluid>div:empty{display:none}
+.dm-refonte .refonte-enonce #enonces.card{margin:0;border:0!important;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+body.dm-refonte .refonte-enonce .card-body{padding:0!important}
+.dm-refonte :is(.refonte-enonce,.refonte-solution,.refonte-correction){min-width:0;max-width:100%;background:var(--craie);color:var(--encre)}
+.dm-refonte :is(.refonte-enonce,.refonte-solution,.refonte-correction)>h2{font-size:1.3rem;margin:0 0 20px}
+body.dm-refonte :is(#enonce,#enonce2,#solution,#correctiond){max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden}
+body.dm-refonte :is(#solution,#correctiond){margin:12px 0 0;padding:16px;background:var(--papier);color:var(--encre);border-color:var(--grille)}
+body.dm-refonte :is(#solutions,#correction){min-width:0;width:100%;margin:0!important}
+body.dm-refonte button.btn{background:var(--encre);border-color:var(--encre);color:var(--craie)}
+body.dm-refonte #recommencer{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.dm-refonte .MathJax_Display,.dm-refonte mjx-container[display="true"]{max-width:100%;overflow-x:auto;overflow-y:hidden}
+/* Keep historical coloured mathematics on light paper, including in the dark theme. */
+html[data-theme="sombre"] :is(.exercice-feuille,.panneau-reponse,.dm-panel){--papier:#faf6ee;--craie:#fffdf8;--encre:#16223e;--encre-douce:#4b5776;--grille:#d7dce6;--rouge:#cf2b3f;background-color:var(--craie);color:var(--encre)}
+html[data-theme="sombre"] :is(.dm-nav,.dm-nav-links a,.dm-retours a){background:#232d40;color:#edf1fa}
+html[data-theme="sombre"] .dm-shell{color:#edf1fa}
+html[data-theme="sombre"] .dm-sub{color:#bfc9dc}
+@media(max-width:900px){.dm-refonte .refonte-enonce,.dm-refonte .refonte-solution{grid-column:1;grid-row:auto}}
+@media(max-width:520px){.refonte-theme{font-size:.85rem}.dm-refonte .exercice-layout{padding:20px 12px 48px}}
+@media(prefers-reduced-motion:reduce){.dm-refonte *,.dm-refonte *::before,.dm-refonte *::after{animation:none!important;transition:none!important}}
+
+.dm-refonte .refonte-table .refonte-enonce{grid-column:1/-1}
+html[data-theme="sombre"] :is(.g4-card,.g41-activity,.panneau){--papier:#faf6ee;--craie:#fffdf8;--encre:#16223e;--encre-douce:#4b5776;--rouge:#cf2b3f;color:#16223e}
+
+html[data-theme="clair"] body,html[data-theme="sombre"] body{background-color:var(--papier);background-image:none;color:var(--encre)}
+html[data-theme="sombre"] .dm-brand{color:#edf1fa}
+.dm-refonte .dm-heading{grid-column:1/-1;padding:0;border:0;border-radius:0;background:none;color:var(--encre);box-shadow:none}
+.dm-refonte .dm-heading p{color:var(--encre-douce)}
+#BouleMath{display:none!important}
+.exercise-layout,.exercise-layout>.panel,.atelier,.atelier-grille,.panneau,.g4-main,.g4-card{min-width:0;max-width:100%}
+.exercise-layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exercise-layout .panel--correction{grid-column:1/-1}
+.exercise-layout :is(#enonce,#solution,#correctiond){min-width:0;max-width:100%;overflow-x:auto}
+.exercise-layout button{max-width:100%;white-space:normal}
+body>pre,#pdfscript,#pdfbox{min-width:0;max-width:100%;overflow-x:auto}
+@media(max-width:900px){.exercise-layout{grid-template-columns:minmax(0,1fr)}}
+
+.refonte-notice{max-width:1180px;margin:20px auto;padding:16px 20px;border:1px solid var(--grille);border-left:4px solid var(--rouge);border-radius:8px;background:var(--jaune-note);color:var(--encre);line-height:1.6}
+.refonte-notice a{text-decoration:underline;text-underline-offset:3px}
+
+/* Every focusable overflowing formula must provide an actual scroll container. */
+.refonte-scrollable{overflow-x:auto!important;overscroll-behavior-x:contain}

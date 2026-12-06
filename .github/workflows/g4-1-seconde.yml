@@ -37,10 +37,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            dist/web/Serveur Latex
+            dist/web/Serveur Latex/swiftlatexpdftex.js
+            dist/web/Serveur Latex/swiftlatexpdftex.wasm
+            dist/web/Serveur Latex/swiftlatex.LICENSE.txt
+            dist/web/Serveur Latex/latex-preview.MIT.LICENSE.txt
             dist/web/texlive
             dist/web/vendor/tikzjax
-          key: desumaths-web-engines-v1-f80f84659c9476e41ef7212f6d753e10f6bd4af5-20412fc9324a80416063fa9c9d2924df60179baa
+          key: desumaths-web-engines-v3-f80f84659c9476e41ef7212f6d753e10f6bd4af5-20412fc9324a80416063fa9c9d2924df60179baa
       - name: Installer les moteurs uniquement si le cache est absent
         if: steps.cached-tex.outputs.cache-hit != 'true'
         shell: bash
@@ -58,6 +61,8 @@ jobs:
           git -C /tmp/desumaths-tikzjax-upstream fetch --depth=1 origin 20412fc9324a80416063fa9c9d2924df60179baa
           git -C /tmp/desumaths-tikzjax-upstream checkout -q --detach FETCH_HEAD
           node scripts/stage-tikzjax-web.cjs /tmp/desumaths-tikzjax-upstream
+      - name: Vérifier que le cache conserve les pages refondues
+        run: node scripts/check-refonte-export.cjs
       - name: Vérifier toutes les ressources indispensables avant publication
         shell: bash
         run: |

@@ -25,3 +25,5 @@ for page in root.rglob('*.html'):
 report={'checked_static_paths':count,'unresolved':len(missing),'examples':missing[:35], 'note':'Audit indicatif : scripts JS, URL dynamiques et ressources réseau non inclus.'}
 print(json.dumps(report,ensure_ascii=False,indent=2))
 (root.parents[1]/'docs'/'G2_R9_WEB_LINKS.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+
+raise SystemExit(1 if missing else 0)

@@ -1,0 +1,83 @@
+/* P7: the first-degree reference components across all exercise families. */
+body.p7-app{margin:0!important;padding:0!important;min-width:0!important;line-height:1.6!important;font-family:var(--police-texte)!important;color:var(--encre)!important;background-color:var(--papier)!important}
+body.p7-app::before,body.p7-app::after{display:none!important}
+.p7-historical-shell[hidden],.p7-app [hidden]{display:none!important}
+.p7-app .p7-layout{display:block;width:auto!important;max-width:1240px!important;margin:0 auto!important;padding:30px clamp(18px,6vw,85px) 60px!important}
+.p7-app .p7-header{padding:18px clamp(20px,8vw,96px)!important;background:var(--papier)!important;color:var(--encre)!important;border-bottom:1px solid var(--grille)!important;border-radius:0!important}
+.p7-app .p7-header :is(a,.dm-brand){color:inherit;background:none;border:0;padding:0;text-decoration:none}
+.p7-app .p7-header .marque{font:700 1.4rem var(--police-affichage)}
+.p7-app .exercice-colonnes{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important;gap:24px!important;align-items:start!important}
+.p7-app .exercice-aides{display:grid!important;grid-column:2!important;grid-row:auto!important;gap:20px!important}
+.p7-app .exercice-aides>.panneau-reponse{grid-column:auto!important;grid-row:auto!important}
+.p7-app :is(.exercice-feuille,.panneau-reponse){min-width:0!important;max-width:100%!important;border:1px solid var(--grille)!important;border-radius:var(--rayon)!important;box-shadow:var(--ombre-carte)!important;padding:clamp(22px,3vw,38px)!important;background-color:#fffdf8!important;color:#16223e!important}
+.p7-app .exercice-feuille{background-image:repeating-linear-gradient(to bottom,transparent 0 31px,rgba(215,220,230,.65) 31px 32px)!important}
+.p7-app .panneau-reponse{background-image:none!important;background-color:#fff!important}
+.p7-app .p7-original-statement{width:auto!important;max-width:100%!important;margin:20px 0 0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow:visible!important}
+.p7-app #enonces.card{width:auto!important;max-width:100%!important;border:0!important;background:none!important}
+.p7-app #enonces .card-body{padding:0!important}
+.p7-app .p7-source-statement{margin-top:24px;min-width:0;max-width:100%;font-size:1.08rem;line-height:1.85}
+.p7-app :is(#enonce,#enonce2){min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overflow-wrap:normal!important;word-break:normal!important;display:block!important;text-align:left!important}
+.p7-app #enonce{font-size:1.12rem!important;line-height:1.85!important;background:#fff!important;color:#16223e!important;border:0!important;border-left:4px solid #cf2b3f!important;border-radius:8px!important;padding:22px 18px!important;min-height:110px!important}
+.p7-app #enonce :is(.enonce-texte,.enonce-expression){display:block;max-width:100%;margin:8px 0}
+.p7-app :is(#solution,#correctiond){max-width:100%!important;min-width:0!important;max-height:none!important;margin:20px 0 0!important;padding:18px!important;overflow-x:auto!important;overflow-y:hidden!important;overflow-wrap:normal!important;word-break:normal!important;background:#faf6ee!important;color:#16223e!important;border:1px solid #d7dce6!important;border-left:3px solid #cf2b3f!important;border-radius:8px!important;line-height:1.9!important;font-size:1rem!important}
+.p7-app #solution{color:#b42338!important}
+.p7-app .p7-answer-form[hidden]{display:none!important}
+.p7-app :is(.action-principale,.action-secondaire,.retour-exercice button){font:600 .95rem var(--police-texte)!important;min-height:44px!important;white-space:normal!important;max-width:100%!important;border-radius:10px!important;padding:12px 17px!important;cursor:pointer}
+.p7-app .action-principale{color:#fff!important;background:#c3263c!important;border:1px solid #c3263c!important}
+.p7-app .action-secondaire{display:block;width:100%!important;margin:12px 0 0!important;background:#16223e!important;color:#fff!important;border:1px solid #16223e!important;text-align:left!important}
+.p7-app .retour-exercice{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.p7-app .retour-exercice :is(a,button){border:1px solid var(--grille)!important;background:var(--craie)!important;color:var(--encre)!important;min-height:44px;padding:12px 17px;border-radius:10px}
+.p7-app :is(.consigne,.panneau-reponse p,.libelle-reponse,.aide-saisie,.conseil){color:#35415d!important}
+.p7-app .panneau-reponse p{font-size:1rem}
+.p7-app .aide-saisie{font-size:.875rem!important}
+.p7-app .saisie-reponse{display:flex;gap:10px;flex-wrap:wrap}
+.p7-app .saisie-reponse input{flex:1;min-width:145px;max-width:100%;padding:12px;border:1px solid #9aa5b7;border-radius:10px;font:1.04rem var(--police-texte);background:#fffdf8;color:#16223e}
+.p7-app .panneau-reponse .retour-verification.succes{color:#175734!important;background:#e9f6ed}
+.p7-app .panneau-reponse :is(.retour-verification.erreur,.retour-verification.avertissement){color:#82212a!important;background:#fff1ee}
+.p7-app .conseil{margin-top:20px;background:#fbf0c7!important}
+.p7-app canvas,.p7-app svg{max-width:100%;height:auto}
+.p7-app :is(.MathJax_Display,mjx-container[display="true"]){max-width:100%;overflow-x:auto;overflow-y:hidden}
+.p7-app[data-p7-family="figure"] .exercice-colonnes,.p7-app[data-p7-family="tableau"] .exercice-colonnes{grid-template-columns:minmax(0,1fr)!important}
+.p7-app[data-p7-family="figure"] .exercice-aides,.p7-app[data-p7-family="tableau"] .exercice-aides{grid-column:1!important;grid-template-columns:minmax(0,1fr)!important}
+.p7-app :is(button,input,select,a):focus-visible{outline:3px solid #a21d32!important;outline-offset:3px!important}
+/* Projection is an explicit setting, independent of the three appearances. */
+html[data-projection="true"] body{font-size:20px!important}
+html[data-projection="true"] .p7-layout,html[data-projection="true"] main.exercice-layout{max-width:1600px!important;padding-left:28px!important;padding-right:28px!important}
+html[data-projection="true"] body.p7-app #enonce,html[data-projection="true"] body.p7-app #solution,html[data-projection="true"] body.p7-app #correctiond{font-size:1.35rem!important}
+html[data-projection="true"] .p7-app :is(button,input,label,.conseil,.panneau-reponse p){font-size:1.125rem!important}
+html[data-projection="true"] .p7-app .aide-saisie{font-size:1rem!important}
+html[data-projection="true"] .p7-app .exercice-feuille{background-image:none!important}
+.refonte-projection{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:500 .9rem var(--police-texte);color:var(--encre)}
+.refonte-projection input{width:20px;height:20px;accent-color:#c3263c}
+@media(max-width:900px){
+ .p7-app .exercice-colonnes{grid-template-columns:minmax(0,1fr)!important}
+ .p7-app .exercice-aides{grid-column:1!important;grid-template-columns:minmax(0,1fr)!important}
+ .p7-app .p7-layout{padding:24px 18px 60px!important}
+ .p7-app :is(.exercice-feuille,.panneau-reponse){padding:22px 18px!important}
+}
+@media(max-width:500px){
+ .p7-app .saisie-reponse{display:block}
+ .p7-app .saisie-reponse :is(input,button){width:100%;margin-bottom:10px}
+}
+
+body.p7-app[data-p7-route="2nde/Equations/Equationsdegre1/Equationsdegre1.html"] #enonce{display:flex!important;align-items:center;justify-content:center;text-align:center!important}
+
+body.p7-app{background-image:repeating-linear-gradient(to bottom,transparent 0 27px,var(--grille) 27px 28px),repeating-linear-gradient(to right,transparent 0 27px,var(--grille) 27px 28px)!important}
+html[data-theme="clair"] body.p7-app,html[data-theme="sombre"] body.p7-app{background-image:none!important}
+
+.p7-figure-region{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.p7-figure-region canvas{display:block;max-width:100%;height:auto}
+html[data-projection="true"] body.p7-app .p7-figure-region canvas{width:calc(var(--figure-width)*1.8);max-width:none;height:auto}
+
+html[data-projection="true"] body.p7-app{background-image:none!important}
+
+.p7-app .exercice-intro h1{font-weight:700!important}
+.p7-app .feuille-titre h2,.p7-app .panneau-reponse>h2{font-weight:700!important;line-height:1.25;font-family:var(--police-affichage);font-size:1.3rem}
+
+/* Remove generic presentation rules inherited from old exercise templates. */
+.p7-app .p7-layout{border:0!important;background:none!important;border-radius:0!important;box-shadow:none!important}
+.p7-app .p7-original-statement{margin:0!important}
+.p7-app .p7-source-statement:has(.consigne){margin-top:0}
+.p7-app .p7-header nav a{font-weight:500!important;font-size:.95rem}
+.p7-app .retour-exercice :is(a,button){width:auto!important;flex:0 1 auto;min-width:0;white-space:normal}
+.p7-app .retour-exercice a{display:inline-flex;align-items:center;text-decoration:none;font:600 .95rem var(--police-texte)}
