@@ -1,0 +1,46 @@
+name: Refonte décembre — contrôles sans publication
+on:
+  push:
+    branches: [refonte-decembre-2026]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: refonte-checks-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Tests existants et moteur de migration
+        run: npm run check
+      - name: Simulation sans écriture
+        run: |
+          mkdir -p artifacts/refonte
+          node scripts/refonte.cjs --dry-run > artifacts/refonte/dry-run.json
+          git diff --exit-code -- renderer
+      - name: Migration isolée et restauration vérifiée par empreintes
+        run: |
+          node scripts/refonte.cjs --write --out dist/refonte-ci
+          node scripts/refonte.cjs --restore dist/refonte-ci --out dist/refonte-restored-ci
+          git diff --exit-code -- renderer
+      - name: Export Web existant
+        run: |
+          npm run build:web
+          npm run check:web
+      - name: Conserver les preuves sans publier
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: refonte-${{ github.sha }}
+          path: |
+            artifacts/refonte
+            dist/refonte-ci/refonte-manifest.json
+          retention-days: 30
