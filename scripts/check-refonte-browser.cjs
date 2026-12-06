@@ -184,7 +184,7 @@ async function inspect(browser, base, row, width, seed) {
         const name = hash(row.route) + "-" + width + "-" + seed + "-" + theme + ".jpg";
         await screenshot(page,{path:path.join(out,name),fullPage:true,type:"jpeg",quality:55});
         record.evidence.push(name); record.themes.push(metrics);
-        const p7Theme=await p7.theme(page,row,theme);
+        const p7Theme=await p7.theme(page,row,theme,{out,width,seed,captureProjection:!all});
         if(p7Theme){(record.p7.themes ||= []).push(p7Theme);record.newErrors.push(...p7Theme.errors);}
       }
       // A new document must restore the explicit preference.

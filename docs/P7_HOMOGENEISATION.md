@@ -42,7 +42,7 @@ Le workflow refonte-checks conserve les tests historiques, la restauration exact
 - audit structurel initial de tous les HTML ;
 - conformité du DOM rendu, disposition mobile/ordinateur, doublons d’identifiants et absence de fausse validation ;
 - saisie réellement testée : résultat équivalent, résultat faux, saisie non interprétable ;
-- contrôle de la vidéoprojection dans chaque apparence et persistance ;
+- contrôle de la vidéoprojection dans chaque apparence et persistance, captures par famille, mesures conservées et défilement clavier effectif des figures ;
 - navigation effective dans le catalogue d’aperçu ;
 - planches comparatives de chaque exercice : source + trois apparences, à 390 et 1280 px.
 

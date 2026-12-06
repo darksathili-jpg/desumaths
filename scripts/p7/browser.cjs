@@ -77,7 +77,8 @@ async function structural(page,row,width){
  }
  return {applicable:true,...result,validation,toggleEvidence,errors};
 }
-async function theme(page,row,theme){
+const projectionCaptured=new Set();
+async function theme(page,row,theme,options={}){
  if(!row.pedagogy?.exercise)return null;
  const result=await page.evaluate(()=>{
   const rgb=s=>s.match(/[\d.]+/g)?.slice(0,3).map(Number);
@@ -88,6 +89,7 @@ async function theme(page,row,theme){
   return nodes.map(e=>({label:e.textContent.trim().slice(0,60),contrast:contrast(rgb(getComputedStyle(e).color),bg(e)),font:parseFloat(getComputedStyle(e).fontSize),height:e.getBoundingClientRect().height}));
  });
  const errors=result.filter(r=>r.contrast<4.5).map(r=>"P7_UI_CONTRAST:"+theme+":"+r.label+":"+r.contrast.toFixed(2));
+ let projectionEvidence=null,figureKeyboardEvidence=null,projectionCapture=null;
  const checkbox=page.locator(".refonte-projection input");
  if(await checkbox.count()!==1)errors.push("P7_PROJECTION_SETTING_MISSING");
  else{
@@ -99,20 +101,32 @@ async function theme(page,row,theme){
    overflow:document.documentElement.scrollWidth>innerWidth+2,
    figures:[...document.querySelectorAll(".p7-figure-region canvas")].filter(e=>e.getClientRects().length).map(e=>({id:e.id,scale:e.getBoundingClientRect().width/e.width,contained:e.parentElement.scrollWidth>=e.getBoundingClientRect().width-2}))
   }));
+  projectionEvidence=projection;
+  const key=row.pedagogy.family+"-"+options.width+"-"+theme;
+  if(options.captureProjection&&!projectionCaptured.has(key)){
+   projectionCaptured.add(key);
+   projectionCapture="projection-"+key+".jpg";
+   await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const bytes=await page.screenshot({path:path.join(options.out,projectionCapture),fullPage:true,type:"jpeg",quality:45});
+   console.log("P7_PROJECTION_META="+JSON.stringify({key,route:row.route,width:options.width,theme,metrics:projection}));
+   console.log("P7_PROJECTION_IMAGE_"+key+"="+bytes.toString("base64"));
+  }
   if(projection.active!=="true"||projection.font<21||projection.overflow||projection.figures.some(f=>f.scale<1.79||!f.contained))errors.push("P7_PROJECTION_METRICS:"+theme+":"+JSON.stringify(projection));
   for(const region of await page.locator(".p7-figure-region").all()){
    if(!await region.isVisible()||!await region.evaluate(e=>e.scrollWidth>e.clientWidth+2))continue;
    await region.evaluate(e=>{e.scrollLeft=0;e.focus();});
    await page.keyboard.press("ArrowRight");
    await page.waitForFunction(e=>e.scrollLeft>0,await region.elementHandle(),{timeout:2000}).catch(()=>{});
-   const scrolled=await region.evaluate(e=>e.scrollLeft>0);
+   figureKeyboardEvidence=await region.evaluate(e=>({scrollLeft:e.scrollLeft,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,focused:document.activeElement===e}));
+   const scrolled=figureKeyboardEvidence.scrollLeft>0;
    if(!scrolled)errors.push("P7_PROJECTED_FIGURE_KEYBOARD");
    await region.evaluate(e=>{e.scrollLeft=0;e.blur();});
    break;
   }
   await checkbox.uncheck();
  }
- return {theme,ui:result,errors};
+ return {theme,ui:result,projection:projectionEvidence,projectionCapture,figureKeyboard:figureKeyboardEvidence,errors};
 }
 async function sheets(browser,root,manifest,records){
  const out=path.join(root,"artifacts/refonte/planches");fs.mkdirSync(out,{recursive:true});
