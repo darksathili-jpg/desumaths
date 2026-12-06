@@ -4,11 +4,22 @@
   let preferred = "cahier";
   try { const saved = localStorage.getItem("desumaths.apparence"); if (valid.includes(saved)) preferred = saved; } catch {}
   document.documentElement.dataset.theme = preferred;
+  function accessibleMath(root) {
+    for (const element of root.querySelectorAll("#enonce,#enonce2,#solution,#correctiond,.MathJax_Display,mjx-container[display='true']")) {
+      if (element.clientWidth && element.scrollWidth > element.clientWidth + 2) {
+        element.classList.add("refonte-scrollable");
+        element.tabIndex = 0;
+        if (!element.hasAttribute("role")) element.setAttribute("role", "region");
+        if (!element.hasAttribute("aria-label")) element.setAttribute("aria-label", "Expression mathématique à faire défiler horizontalement");
+      }
+    }
+  }
+  window.addEventListener("resize", () => accessibleMath(document.body));
   function typeset(target) {
     const math = window.MathJax;
-    if (math?.Hub?.Queue) math.Hub.Queue(["Typeset", math.Hub, target || document.body]);
+    if (math?.Hub?.Queue) math.Hub.Queue(["Typeset", math.Hub, target || document.body], () => accessibleMath(target || document.body));
     else if (math?.typesetPromise) {
-      Promise.resolve(math.startup?.promise).then(() => math.typesetPromise([target || document.body]))
+      Promise.resolve(math.startup?.promise).then(() => math.typesetPromise([target || document.body])).then(() => accessibleMath(target || document.body))
         .catch(error => console.warn("Desumaths MathJax:", error.message));
     }
   }

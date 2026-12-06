@@ -49,6 +49,15 @@ async function settle(page) {
     await Promise.race([typeset(), new Promise(resolve => setTimeout(resolve, 12000))]);
   });
 }
+async function screenshot(page, options) {
+  await page.waitForFunction(() => {
+    const message=document.getElementById("MathJax_Message");
+    return !message || getComputedStyle(message).display==="none" || !message.textContent.trim();
+  }, null, {timeout:12000});
+  await page.evaluate(() => window.scrollTo({top:0,left:0,behavior:"instant"}));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return page.screenshot(options);
+}
 async function inspect(browser, base, row, width, seed) {
   const context = await browser.newContext({viewport:{width,height:900}, reducedMotion:"reduce"});
   await context.addInitScript(seed => {
@@ -126,6 +135,18 @@ async function inspect(browser, base, row, width, seed) {
     record.mathRendered = await page.locator("mjx-container,.MathJax").count();
     record.mathRequired = mathRequired;
     if (mathRequired && record.mathRendered === 0) record.newErrors.push("MATH_RENDERING_UNAVAILABLE");
+    const scrollers=page.locator(".refonte-scrollable");
+    record.keyboardScrollTested=false;
+    for(let i=0;i<await scrollers.count();i++){
+      const region=scrollers.nth(i);
+      if(!await region.isVisible() || !await region.evaluate(e=>e.scrollWidth>e.clientWidth+2))continue;
+      await region.evaluate(e=>{e.scrollLeft=0;e.focus();});
+      await page.keyboard.press("ArrowRight");
+      try { await page.waitForFunction(e=>e.scrollLeft>0,await region.elementHandle(),{timeout:2000}); }
+      catch { record.newErrors.push("MATH_KEYBOARD_SCROLL_UNAVAILABLE"); }
+      await region.evaluate(e=>{e.scrollLeft=0;e.blur();});
+      record.keyboardScrollTested=true;break;
+    }
     const selector = page.locator(".refonte-theme select");
     if (await selector.count() !== 1) record.newErrors.push("THEME_SELECTOR_MISSING");
     else {
@@ -142,7 +163,7 @@ async function inspect(browser, base, row, width, seed) {
         if (metrics.legacyHeadingBottom !== null && metrics.statementTop !== null && metrics.legacyHeadingBottom > metrics.statementTop + 2) record.newErrors.push("TITLE_AFTER_STATEMENT:" + theme);
         if (metrics.scroll > width + 2) record.newErrors.push("PAGE_OVERFLOW:" + theme + ":" + metrics.scroll);
         const name = hash(row.route) + "-" + width + "-" + seed + "-" + theme + ".jpg";
-        await page.screenshot({path:path.join(out,name),fullPage:true,type:"jpeg",quality:55});
+        await screenshot(page,{path:path.join(out,name),fullPage:true,type:"jpeg",quality:55});
         record.evidence.push(name); record.themes.push(metrics);
       }
       // A new document must restore the explicit preference.
@@ -155,7 +176,7 @@ async function inspect(browser, base, row, width, seed) {
       (record.errors.length || record.failedRequests.length ? "EXCEPTION_DEPENDANCE_OU_SOURCE" : "CONTROLES_AUTOMATIQUES_OK");
   } catch (error) {
     record.state = "EXCEPTION_NAVIGATEUR"; record.newErrors.push(error.message);
-    await page.screenshot({path:path.join(out,hash(row.route)+"-"+width+"-"+seed+"-failure.jpg"),fullPage:true,type:"jpeg",quality:55}).catch(() => {});
+    await screenshot(page,{path:path.join(out,hash(row.route)+"-"+width+"-"+seed+"-failure.jpg"),fullPage:true,type:"jpeg",quality:55}).catch(() => {});
   } finally { await context.close(); }
   fs.writeFileSync(path.join(out,hash(row.route)+"-"+width+"-"+seed+".json"), JSON.stringify(record,null,2)+"\n");
   console.log(JSON.stringify({route:record.route,width,seed,state:record.state,newErrors:record.newErrors,errors:record.errors,baselineErrors:record.baselineErrors,failedRequests:record.failedRequests}));
@@ -203,7 +224,7 @@ async function inspect(browser, base, row, width, seed) {
             const button=page.locator("#"+id);
             if(await button.count()&&await button.isVisible()){await button.click();await settle(page);}
           }
-          const bytes=await page.screenshot({path:path.join(out,"review-"+index+"-"+name.toLowerCase()+".jpg"),fullPage:true,type:"jpeg",quality:30});
+          const bytes=await screenshot(page,{path:path.join(out,"review-"+index+"-"+name.toLowerCase()+".jpg"),fullPage:true,type:"jpeg",quality:30});
           console.log("REFONTE_REVIEW_IMAGE_"+index+"_"+name+"="+bytes.toString("base64"));
         }
       }
