@@ -24,7 +24,7 @@ test("migration is deterministic, idempotent and exactly reversible including Te
   assert.deepEqual(analyze(one.html, "a").scripts.filter(s => !s.includes("components/refonte/runtime.js")), analyze(fixture, "a").scripts);
   assert.match(one.html, /href="\.\.\/\.\.\/StylesLegacy.css"/);
   assert.match(one.html, /<h1>Calcul &amp; signes<\/h1>/);
-  assert.throws(() => restore(one.html.replace("dm-vintage-header", "changed"), one.edits), /RESTORE_CONFLICT/);
+  assert.throws(() => restore(one.html.replace("refonte-enonce", "changed"), one.edits), /RESTORE_CONFLICT/);
 });
 test("malformed, special and previously migrated structures fail closed", () => {
   assert.throws(() => transform(fixture.replace('id="recommencer"', 'id="solution"'), "a.html"), /DUPLICATE_ID/);
