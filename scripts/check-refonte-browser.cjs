@@ -113,6 +113,12 @@ async function inspect(browser, base, row, width, seed) {
     const restart = page.locator("#recommencer");
     let restarted = null, restartVisibility = null;
     if (await restart.count() && await restart.isVisible()) {
+      // Normalize only the typesetting lifecycle of the source witness too;
+      // its original generator and correction still produce every compared expression.
+      await page.evaluate(()=>{
+        if(typeof window.MathJax?.typesetClear==="function")
+          window.MathJax.typesetClear(["enonce","enonce2","solution","correctiond"].map(id=>document.getElementById(id)).filter(Boolean));
+      });
       await restart.click(); await settle(page);
       restarted = await snapshot(page);
       restartVisibility = await page.evaluate(() => ["solution","correctiond"].map(id => {
@@ -226,6 +232,22 @@ async function inspect(browser, base, row, width, seed) {
     await page.reload({waitUntil:"domcontentloaded"});
     if(!await page.locator(".refonte-projection input").isChecked())throw new Error("P7_PROJECTION_PERSISTENCE_FAILURE");
     await page.locator(".refonte-projection input").uncheck();
+    await page.goto(base+"/dist/web/2nde/Equations/Equationsdegre1/Equationsdegre1.html",{waitUntil:"load"});
+    await settle(page);
+    for(const id of ["solutions","correction"]){await page.locator("#"+id).click();await settle(page);}
+    // This click deliberately uses only the production lifecycle handler.
+    await page.locator("#recommencer").click();await settle(page);
+    const nativeExpected=await page.evaluate(()=>{
+      const v=DesumathsValidators,e=v.expected("finite-set",DesumathsPedagogy.mathSources(document.getElementById("solution")));
+      return e?.length===1?v.sample("scalar",e[0]):null;
+    });
+    if(nativeExpected===null)throw new Error("P7_NATIVE_RESTART_EXPECTED_UNAVAILABLE");
+    await page.locator("#reponse-eleve").fill(nativeExpected);
+    await page.locator("#verifier-reponse").click();
+    if(!await page.locator("#retour-reponse").evaluate(e=>e.classList.contains("succes")))throw new Error("P7_NATIVE_RESTART_CURRENT_ANSWER");
+    await page.locator("#recommencer").click();await settle(page);
+    if(await page.locator("#reponse-eleve").inputValue()||await page.locator("#retour-reponse").textContent())throw new Error("P7_NATIVE_RESTART_INPUT_NOT_RESET");
+    console.log("P7_NATIVE_RESTART_OK="+JSON.stringify({currentAnswerAccepted:true,inputAndFeedbackReset:true}));
     await page.goto(base+"/dist/web/apercu-p7.html",{waitUntil:"load"});
     const count=await page.locator("li:not([hidden])").count();
     if(count!==manifest.pages.filter(r=>r.pedagogy?.exercise).length)throw new Error("P7_PREVIEW_EXERCISE_COUNT");

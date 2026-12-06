@@ -53,7 +53,7 @@ async function structural(page,row,width){
    validation.good=await page.locator("#retour-reponse").evaluate(e=>e.classList.contains("succes"));
    await page.locator("#reponse-eleve").fill("999999");await page.locator("#verifier-reponse").click();
    validation.wrong=await page.locator("#retour-reponse").evaluate(e=>e.classList.contains("erreur"));
-   if(!validation.good||!validation.wrong)errors.push("P7_NATIVE_VALIDATOR_BEHAVIOR");
+   if(!validation.good||!validation.wrong)errors.push("P7_NATIVE_VALIDATOR_BEHAVIOR:"+JSON.stringify({good,validation}));
    await page.locator("#reponse-eleve").fill("");
    await page.locator("#retour-reponse").evaluate(e=>{e.textContent="";e.className="retour-verification";});
   }

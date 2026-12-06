@@ -71,6 +71,12 @@
     sync(button, target);
     button.addEventListener("click", () => requestAnimationFrame(() => { sync(button, target); typeset(target); }));
   }
+  // Clear registered MathJax v3 items BEFORE an in-place generator replaces their DOM.
+  // Generator and historical correction sources stay unchanged.
+  document.getElementById("recommencer")?.addEventListener("click",()=>{
+    if(typeof window.MathJax?.typesetClear==="function")
+      window.MathJax.typesetClear(["enonce","enonce2","solution","correctiond"].map(id=>document.getElementById(id)).filter(Boolean));
+  },true);
   if (document.readyState === "complete") typeset();
   else window.addEventListener("load", () => typeset(), {once: true});
 }());
